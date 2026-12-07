@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import vn.brweather.model.PmForecast;
 import vn.brweather.model.StationDetail;
+import vn.brweather.model.StationHistory;
 import vn.brweather.model.StationSummary;
 import vn.brweather.service.StationService;
 import vn.brweather.util.Geo;
@@ -44,6 +45,13 @@ public class StationController {
     @GetMapping("/{id}/forecast")
     public PmForecast forecast(@PathVariable long id) {
         return stations.forecast(id).orElseThrow(() -> new NotFoundException("station " + id + " not found"));
+    }
+
+    /** US2.3: hourly PM2.5 for the last 1, 3 or 7 days (gaps are null). 400 for other values of days. */
+    @GetMapping("/{id}/history")
+    public StationHistory history(@PathVariable long id, @RequestParam(defaultValue = "1") int days) {
+        return stations.history(id, days, java.time.Instant.now())
+                .orElseThrow(() -> new NotFoundException("station " + id + " not found"));
     }
 
     /** F02–F04: everything the station detail screen shows, in one call. */

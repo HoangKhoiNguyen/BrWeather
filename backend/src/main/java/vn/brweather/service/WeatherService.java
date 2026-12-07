@@ -48,6 +48,7 @@ public class WeatherService {
 
     private Weather build(Snapshot s, double lat, double lon, Instant now) {
         List<HourRow> rows = repo.findHours(s.id());
+        WeatherFlags.Parsed flags = WeatherFlags.parse(repo.findThresholdFlags(s.id()).orElse(null));
         // Prefer Open-Meteo's own "current" block (bug #176); the nearest hourly row is only a fallback
         HourRow cur = repo.findCurrent(s.id()).orElseGet(() -> WeatherAggregator.current(rows, now));
         Weather.Current current = cur == null
@@ -61,7 +62,8 @@ public class WeatherService {
                 "modelled",
                 Geo.roundKm(Geo.distanceKm(lat, lon, s.lat(), s.lon())),
                 current,
-                WeatherAggregator.nextHours(rows, now, HOURLY_COUNT),
-                WeatherAggregator.daily(rows, now, DAILY_COUNT));
+                WeatherAggregator.nextHours(rows, now, HOURLY_COUNT, flags.byHour()),
+                WeatherAggregator.daily(rows, now, DAILY_COUNT, repo.findSunEvents(s.id(), true),
+                        repo.findSunEvents(s.id(), false), flags.byDay()));
     }
 }

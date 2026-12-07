@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brweather/explanation-output/1",
+  "title": "Kết quả POST /explanations cho một bất thường (US6.1, T6.1-2)",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "anomaly_id",
+    "text",
+    "fallback",
+    "fallback_reason",
+    "label",
+    "model",
+    "issues",
+    "generated_at"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "explanation-output/1"
+    },
+    "anomaly_id": {
+      "type": "integer"
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "description": "3–4 câu tiếng Việt, app hiển thị nguyên văn"
+    },
+    "fallback": {
+      "type": "boolean",
+      "description": "true: đang dùng văn bản mẫu"
+    },
+    "fallback_reason": {
+      "enum": [
+        null,
+        "llm_disabled",
+        "llm_error",
+        "quota_exceeded",
+        "validation_failed"
+      ]
+    },
+    "label": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "\"Văn bản mẫu\" khi fallback = true, app hiện nhãn này; null khi là lời của AI"
+    },
+    "model": {
+      "type": "string",
+      "description": "Tên mô hình LLM, hoặc template-v1"
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Lý do bị chặn khi fallback_reason = validation_failed (để log, app không cần hiển thị)"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

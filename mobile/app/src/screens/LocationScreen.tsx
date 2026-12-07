@@ -1,10 +1,10 @@
 import Geolocation from '@react-native-community/geolocation';
 import React, { useState } from 'react';
-import { ActivityIndicator, Linking, PermissionsAndroid, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, PermissionsAndroid, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { FadeIn, PressScale } from '../components/anim';
 import { Glass, SectionTitle } from '../components/ui';
-import { DEFAULT_PLACE, DISTRICTS, useLocation } from '../location';
+import { DEFAULT_PLACE, DISTRICTS, MAX_SAVED_PLACES, useLocation, useSavedPlaces } from '../location';
 import type { Place } from '../location';
 import { glass, pmColors, text } from '../theme';
 
@@ -16,6 +16,19 @@ type Status = 'idle' | 'asking' | 'locating' | 'denied' | 'blocked' | 'error';
 export default function LocationScreen({ onDone }: { onDone: () => void }) {
   const { place, setPlace } = useLocation();
   const [status, setStatus] = useState<Status>('idle');
+  const saved = useSavedPlaces();
+  const [name, setName] = useState('');
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  const saveCurrent = () => {
+    try {
+      saved.add({ name, lat: place.lat, lon: place.lon });
+      setName('');
+      setSaveError(null);
+    } catch (e) {
+      setSaveError((e as Error).message);
+    }
+  };
 
   const choose = (p: Place) => {
     setPlace(p);
@@ -89,6 +102,47 @@ export default function LocationScreen({ onDone }: { onDone: () => void }) {
         ) : null}
       </FadeIn>
 
+      <FadeIn delay={150}>
+        <Glass style={styles.listCard}>
+          <View style={styles.listHead}>
+            <SectionTitle icon="⭐">Địa điểm đã lưu</SectionTitle>
+          </View>
+          {saved.places.length === 0 ? (
+            <Text style={[styles.meta, styles.padded]}>Chưa lưu địa điểm nào.</Text>
+          ) : null}
+          {saved.places.map((p, i) => (
+            <View key={`${p.lat},${p.lon}`} style={[styles.row, styles.rowLine]}>
+              <PressScale
+                onPress={() => choose({ label: p.name, lat: p.lat, lon: p.lon, source: 'manual' })}
+                accessibilityLabel={`Xem ${p.name}`}
+                style={styles.savedName}>
+                <Text style={styles.rowText}>{p.name}</Text>
+              </PressScale>
+              <PressScale onPress={() => saved.remove(i)} accessibilityLabel={`Xóa ${p.name}`} style={styles.remove}>
+                <Text style={styles.removeText}>✕</Text>
+              </PressScale>
+            </View>
+          ))}
+          <View style={styles.saveRow}>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder={`Tên cho "${place.label}" (ví dụ: Nhà)`}
+              placeholderTextColor={text.faint}
+              maxLength={30}
+              style={styles.input}
+              accessibilityLabel="Tên địa điểm cần lưu"
+            />
+            <PressScale onPress={saveCurrent} accessibilityLabel="Lưu địa điểm đang xem" style={styles.saveButton}>
+              <Text style={styles.saveText}>Lưu</Text>
+            </PressScale>
+          </View>
+          <Text style={[styles.meta, styles.padded]}>
+            {saveError ?? `Lưu tối đa ${MAX_SAVED_PLACES} địa điểm, chỉ trên máy này, không cần đăng nhập.`}
+          </Text>
+        </Glass>
+      </FadeIn>
+
       <FadeIn delay={200}>
         <Glass style={styles.listCard}>
           <View style={styles.listHead}>
@@ -158,4 +212,21 @@ const styles = StyleSheet.create({
   rowLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: glass.border },
   rowText: { fontSize: 16, color: text.primary },
   check: { fontSize: 18, fontWeight: '800', color: pmColors.good },
+  padded: { paddingHorizontal: 18, paddingBottom: 10 },
+  savedName: { flex: 1 },
+  remove: { paddingHorizontal: 8, paddingVertical: 4 },
+  removeText: { fontSize: 16, color: text.secondary },
+  saveRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, paddingTop: 12 },
+  input: {
+    flex: 1,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: glass.border,
+    color: text.primary,
+    fontSize: 15,
+  },
+  saveButton: { paddingVertical: 10, paddingHorizontal: 16, borderRadius: 12, backgroundColor: '#FFFFFF' },
+  saveText: { fontSize: 15, fontWeight: '800', color: text.dark },
 });

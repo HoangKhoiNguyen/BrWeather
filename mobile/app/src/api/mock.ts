@@ -1,11 +1,18 @@
 // Sample data so the UI can be built before the backend is ready. Everything here is invented.
 import { distanceKm } from '../location';
 import type {
+  Advice,
+  Explanation,
+  FireHotspots,
+  RouteConditions,
+  RouteRequest,
+  SourceComparison,
   AlertEvent,
   RecommendationRequest,
   RecommendationResult,
   SeriesPoint,
   StationDetail,
+  StationHistory,
   StationSummary,
   Subscription,
   Weather,
@@ -95,6 +102,11 @@ export function mockStations(lat: number, lon: number): StationSummary[] {
         source: 'OpenAQ',
         kind: 'observed',
         reliability: missing ? null : stale ? 'low' : s.rel,
+        reliabilityReason: missing
+          ? null
+          : stale
+            ? 'Số đo mới nhất cách đây 6 giờ nên có thể chưa phản ánh hiện tại.'
+            : 'Số đo mới, trong khoảng hợp lý và gần với các trạm lân cận.',
         status: missing ? 'missing' : stale ? 'stale' : 'ok',
       },
     };
@@ -120,20 +132,143 @@ export function mockStationDetail(id: number): StationDetail {
     forecast: hasForecast ? forecast : null,
     forecastIssuedAt: hasForecast ? iso(now) : null,
     modelVersion: hasForecast ? 'baseline-persistence (mẫu)' : null,
+    forecastAccuracy: {
+      modelVersion: 'persistence-v1',
+      windowStart: iso(now - 7 * 24 * HOUR),
+      windowEnd: iso(now),
+      computedAt: iso(now),
+      horizons: [
+        { hours: 1, mae: 6.4, sampleCount: 150, sufficient: true },
+        { hours: 6, mae: 15.9, sampleCount: 140, sufficient: true },
+        { hours: 24, mae: null, sampleCount: 3, sufficient: false },
+      ],
+    },
     anomalies: [
       {
         id: 1,
         time: iso(now - 14 * HOUR),
+        endTime: iso(now - 12 * HOUR),
         category: 'environment',
         description: 'PM2.5 tăng nhanh trong 3 giờ, trạm lân cận cũng tăng.',
       },
       {
         id: 2,
         time: iso(now - 9 * HOUR),
+        endTime: iso(now - 9 * HOUR),
         category: 'data',
         description: 'Mất tín hiệu 2 giờ, không tính vào phân tích.',
       },
     ],
+  };
+}
+
+export function mockStationHistory(id: number, days: 1 | 3 | 7): StationHistory {
+  const base = STATIONS.find(s => s.id === id)?.base ?? 50;
+  const now = currentHour();
+  const points: SeriesPoint[] = [];
+  for (let k = days * 24 - 1; k >= 0; k--) {
+    const t = now - k * HOUR;
+    points.push({ time: iso(t), value: k % 37 === 9 ? null : pm25At(t, base) });
+  }
+  return { stationId: id, days, unit: 'µg/m³', source: 'OpenAQ', kind: 'observed', points };
+}
+
+export function mockExplanation(anomalyId: number): Explanation {
+  return {
+    schema_version: 'explanation-output/1',
+    anomaly_id: anomalyId,
+    text: 'Tại trạm mẫu, PM2.5 tăng bất thường trong 3 giờ liền. Có trạm lân cận cũng ghi nhận thay đổi cùng chiều. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực. Dữ liệu hiện có không cho biết nguồn gây ra biến động.',
+    fallback: true,
+    fallback_reason: 'llm_disabled',
+    label: 'Văn bản mẫu',
+    model: 'template-v1',
+    issues: [],
+    generated_at: new Date().toISOString(),
+  };
+}
+
+export function mockFires(): FireHotspots {
+  const t = iso(currentHour() - 20 * HOUR);
+  return {
+    hours: 48,
+    source: 'NASA FIRMS (VIIRS 375 m, NOAA-20 và NOAA-21)',
+    attribution: 'NASA FIRMS / LANCE / ESDIS',
+    note: 'Dữ liệu mẫu. Điểm cháy phát hiện từ vệ tinh, chưa được xác nhận là đám cháy.',
+    latestFetchedAt: iso(currentHour()),
+    hotspots: [
+      { acqTime: t, lat: 21.1929, lon: 105.7639, satellite: 'NOAA-21', confidence: 'nominal', frpMw: 4.2, distanceKm: 20.4 },
+      { acqTime: t, lat: 20.7112, lon: 105.5507, satellite: 'NOAA-21', confidence: 'high', frpMw: 7.55, distanceKm: 47.3 },
+    ],
+  };
+}
+
+export function mockSourceComparison(): SourceComparison {
+  const t = iso(currentHour());
+  return {
+    sources: [
+      { name: 'OpenAQ', kind: 'observed', scale: 'ugm3', value: 42, unit: 'µg/m³', distanceKm: 2.4, measuredAt: t, stationKey: 'openaq:1', stationName: 'Trạm mẫu', gridKm: null, attribution: 'OpenAQ', status: 'ok' },
+      { name: 'aqicn', kind: 'observed', scale: 'us_aqi', value: 117, unit: 'AQI', distanceKm: 5.7, measuredAt: t, stationKey: 'aqicn:1', stationName: 'Hanoi', gridKm: null, attribution: 'World Air Quality Index Project (aqicn.org) và cơ quan gốc', status: 'ok' },
+      { name: 'Open-Meteo', kind: 'modelled', scale: 'ugm3', value: 55, unit: 'µg/m³', distanceKm: null, measuredAt: t, stationKey: null, stationName: null, gridKm: 45, attribution: 'Open-Meteo Air Quality (CAMS), CC BY 4.0', status: 'ok' },
+    ],
+    causes: ['different_scale', 'coarse_grid', 'different_station'],
+    sentence: 'Số liệu khác nhau chủ yếu vì hai nguồn dùng thang khác nhau (nồng độ PM2.5 tính bằng µg/m³ và chỉ số AQI theo thang của Mỹ), nên cùng một mức bụi sẽ ra hai con số khác nhau, và Open-Meteo là dữ liệu mô hình tính trên ô lưới rộng khoảng 45 km, chỉ cho mức chung của cả vùng chứ không đo tại một điểm.',
+    note: 'Dữ liệu mẫu.',
+  };
+}
+
+export function mockRouteConditions(req: RouteRequest): RouteConditions {
+  const start = new Date(req.departAt).getTime();
+  const points = [0, 1, 2].map(i => {
+    const t = start + i * 10 * 60 * 1000;
+    const lat = req.from.lat + ((req.to.lat - req.from.lat) * i) / 2;
+    const lon = req.from.lon + ((req.to.lon - req.from.lon) * i) / 2;
+    return {
+      index: i,
+      label: i === 0 ? req.from.label : i === 2 ? req.to.label : 'Điểm 2 trên tuyến',
+      lat,
+      lon,
+      passAt: iso(t),
+      weather: {
+        time: iso(Math.floor(t / HOUR) * HOUR), temperatureC: temperatureAt(t), precipitationProbPct: rainAt(t),
+        precipitationMm: 0, windKmh: 8, windDirectionDeg: 90, weatherCode: codeAt(t), flags: [],
+      },
+      air: { stationId: 1, stationName: 'Trạm mẫu', distanceKm: 1.5, value: 45, measuredAt: iso(currentHour()), status: 'ok' as const, forecastAtPass: 48 },
+      anomalies: [],
+    };
+  });
+  return {
+    route: { source: 'Ước lượng đường thẳng', profile: req.profile, distanceKm: 6.5, durationMin: 20, estimated: true, attribution: null,
+      safetyNotice: 'Thông tin tuyến chỉ mang tính tham khảo; luôn tuân thủ biển báo, luật giao thông và điều kiện thực tế.' },
+    departAt: req.departAt,
+    points,
+    summary: { text: 'Tuyến khoảng 6,5 km, đi khoảng 20 phút (ước lượng). PM2.5 cao nhất dọc tuyến khoảng 48 µg/m³.', recommendations: [], missingTopics: [], disclaimer: 'Khuyến cáo chung, không thay thế tư vấn y tế.' },
+    departures: [],
+    note: 'Chỉ là điều kiện tại vài điểm trên tuyến, không chính xác theo từng đoạn phố.',
+  };
+}
+
+export function mockAdvice(profile: string | null): Advice {
+  return {
+    profile,
+    inputs: { pm25_now: 62.5, rain_prob_max_6h: 70, rain_sum_12h: 3, thunderstorm_6h: false, temp_max_today: 31, uv_max_today: 6 },
+    station: { id: 2161306, name: 'Minh Khai - Bắc Từ Liêm', distanceKm: 3.1, measuredAt: new Date().toISOString(), status: 'ok' },
+    weatherIssuedAt: new Date().toISOString(),
+    recommendations: [
+      {
+        id: profile ? 'SENS_PM_MASK' : 'PM_MASK',
+        topic: 'air',
+        message: profile
+          ? 'Bạn thuộc nhóm nhạy cảm: đeo khẩu trang đạt chuẩn khi ra ngoài, kể cả khi chỉ ra ngoài một lúc.'
+          : 'Đeo khẩu trang đạt chuẩn, đeo đúng cách khi ra ngoài.',
+        evidence: profile
+          ? 'PM2.5 hiện tại 62,5 µg/m³, trên mức 25 µg/m³ (ngưỡng cho nhóm nhạy cảm).'
+          : 'PM2.5 hiện tại 62,5 µg/m³, trên mức 50 µg/m³.',
+        sources: ['BYT_AQI_GUIDANCE'],
+      },
+      { id: 'RAIN_COAT', topic: 'rain', message: 'Mang theo áo mưa.', evidence: 'Khả năng có mưa trong 6 giờ tới lên tới 70%.', sources: ['PO_RAIN_50'] },
+    ],
+    missingTopics: [],
+    disclaimer: 'Khuyến cáo chung, không thay thế tư vấn y tế.',
   };
 }
 
@@ -146,16 +281,27 @@ export function mockWeather(): Weather {
       time: iso(t),
       temperatureC: temperatureAt(t),
       precipitationProbPct: rainAt(t),
+      precipitationMm: rainAt(t) >= 50 ? 1.2 : 0,
+      windKmh: 6 + (k % 5),
+      windDirectionDeg: 45,
       weatherCode: codeAt(t),
+      flags:
+        k === 5
+          ? [{ code: 'thunderstorm', label: 'Dông', threshold: 'WMO 95/96/99', note: 'Theo dự báo của Open-Meteo, có dông.' }]
+          : [],
     });
   }
   const codes = [1, 3, 61, 80, 2, 1, 3];
   const daily: WeatherDay[] = codes.map((code, i) => ({
-    date: iso(now + i * 24 * HOUR),
+    date: iso(now + i * 24 * HOUR).slice(0, 10),
     maxC: 27 - (i % 3),
     minC: 20 - (i % 2),
     precipitationMm: code >= 61 ? 4.5 + i : 0,
+    precipitationProbMaxPct: code >= 61 ? 70 : 10,
     weatherCode: code,
+    sunrise: iso(now + i * 24 * HOUR - 3 * HOUR),
+    sunset: iso(now + i * 24 * HOUR + 8 * HOUR),
+    flags: [],
   }));
   return {
     fetchedAt: iso(now),
@@ -212,8 +358,8 @@ export function mockRecommendations(req: RecommendationRequest): RecommendationR
 
 export function mockSubscriptions(): Subscription[] {
   return [
-    { id: 1, label: 'Nhà - Cầu Giấy', pm25Threshold: 50, useForecast: true, enabled: true },
-    { id: 2, label: 'Công ty - Thanh Xuân', pm25Threshold: 80, useForecast: false, enabled: false },
+    { id: 1, label: 'Nhà - Cầu Giấy', lat: 21.0362, lon: 105.7906, pm25Threshold: 50, useForecast: true, enabled: true },
+    { id: 2, label: 'Công ty - Thanh Xuân', lat: 20.9938, lon: 105.8148, pm25Threshold: 80, useForecast: false, enabled: false },
   ];
 }
 

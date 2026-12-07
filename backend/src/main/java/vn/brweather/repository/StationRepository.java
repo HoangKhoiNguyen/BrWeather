@@ -24,9 +24,11 @@ public class StationRepository {
 
     private static final String LATEST_SQL = """
             SELECT s.id, s.name, s.lat, s.lon, m.value, m.unit, m.measured_at, m.kind,
-                   (SELECT r.level FROM reliability_scores r
-                     WHERE r.station_id = s.id ORDER BY r.computed_at DESC LIMIT 1) AS reliability
+                   rl.level AS reliability,
+                   rl.details ->> 'summary' AS reliability_reason
             FROM stations s
+            -- US4.1: level and the one-line reason already written by the compute_reliability job (T4.1-4)
+            LEFT JOIN v_reliability_latest rl ON rl.station_id = s.id
             LEFT JOIN LATERAL (
                 SELECT value, unit, measured_at, kind FROM air_measurements
                 WHERE station_id = s.id AND parameter = 'pm25' AND source = 'openaq'
@@ -57,9 +59,25 @@ public class StationRepository {
             """;
 
     private static final String ANOMALIES_SQL = """
-            SELECT id, start_time, category, description FROM anomalies
+            SELECT id, start_time, end_time, category, description FROM anomalies
             WHERE station_id = ? AND start_time >= ?
             ORDER BY start_time DESC
+            """;
+
+    /** One anomaly with its station name and details, for the explanation input (US6.1). */
+    private static final String ANOMALY_SQL = """
+            SELECT a.id, a.station_id, s.name, a.start_time, a.end_time, a.peak_time, a.peak_value,
+                   a.baseline_value, a.category, a.direction, a.details::text AS details, a.updated_at
+            FROM anomalies a JOIN stations s ON s.id = a.station_id
+            WHERE a.id = ?
+            """;
+
+    /** Latest 7-day evaluation of a station's forecasts (US4.2, migration 012). */
+    private static final String ACCURACY_SQL = """
+            SELECT model_version, horizon_hours, window_start, window_end, mae, sample_count, sufficient, computed_at
+            FROM v_forecast_evaluation_latest
+            WHERE station_id = ?
+            ORDER BY model_version, horizon_hours
             """;
 
     private final JdbcTemplate jdbc;
@@ -111,8 +129,55 @@ public class StationRepository {
     public List<StationDetail.Anomaly> findAnomaliesSince(long stationId, Instant since) {
         return jdbc.query(ANOMALIES_SQL,
                 (rs, i) -> new StationDetail.Anomaly(rs.getLong("id"), rs.getTimestamp("start_time").toInstant(),
-                        rs.getString("category"), rs.getString("description")),
+                        rs.getTimestamp("end_time").toInstant(), rs.getString("category"), rs.getString("description")),
                 stationId, Timestamp.from(since));
+    }
+
+    /** Latest evaluation for {@code modelVersion} (or any model when null); empty when none was computed yet. */
+    public Optional<vn.brweather.model.ForecastAccuracy> findForecastAccuracy(long stationId, String modelVersion) {
+        record Row(String model, int hours, Instant from, Instant to, Double mae, int n, boolean ok, Instant at) {
+        }
+        List<Row> rows = jdbc.query(ACCURACY_SQL, (rs, i) -> new Row(rs.getString("model_version"),
+                rs.getInt("horizon_hours"), instant(rs, "window_start"), instant(rs, "window_end"), dbl(rs, "mae"),
+                rs.getInt("sample_count"), rs.getBoolean("sufficient"), instant(rs, "computed_at")), stationId);
+        String model = modelVersion != null ? modelVersion : rows.isEmpty() ? null : rows.get(0).model();
+        List<Row> mine = rows.stream().filter(r -> r.model().equals(model)).toList();
+        if (mine.isEmpty()) {
+            return Optional.empty();
+        }
+        Row first = mine.get(0);
+        return Optional.of(new vn.brweather.model.ForecastAccuracy(model, first.from(), first.to(), first.at(),
+                mine.stream().map(r -> new vn.brweather.model.ForecastAccuracy.Horizon(r.hours(), r.mae(), r.n(), r.ok()))
+                        .toList()));
+    }
+
+    public Optional<vn.brweather.explain.ExplanationInputs.AnomalyRow> findAnomalyForExplanation(long id) {
+        return jdbc.query(ANOMALY_SQL, (rs, i) -> new vn.brweather.explain.ExplanationInputs.AnomalyRow(
+                rs.getLong("id"), rs.getLong("station_id"), rs.getString("name"),
+                instant(rs, "start_time"), instant(rs, "end_time"), instant(rs, "peak_time"),
+                dbl(rs, "peak_value"), dbl(rs, "baseline_value"), rs.getString("category"), rs.getString("direction"),
+                details(rs.getString("details")), instant(rs, "updated_at")), id).stream().findFirst();
+    }
+
+    private static Instant instant(ResultSet rs, String col) throws SQLException {
+        Timestamp t = rs.getTimestamp(col);
+        return t == null ? null : t.toInstant();
+    }
+
+    private static Double dbl(ResultSet rs, String col) throws SQLException {
+        double v = rs.getDouble(col);
+        return rs.wasNull() ? null : v;
+    }
+
+    private static Map<String, Object> details(String json) {
+        if (json == null) {
+            return Map.of();
+        }
+        try {
+            return vn.brweather.rules.JsonValues.toMap(new com.fasterxml.jackson.databind.ObjectMapper().readTree(json));
+        } catch (Exception e) {
+            return Map.of();
+        }
     }
 
     private StationSummary map(ResultSet rs, Instant now) throws SQLException {
@@ -129,7 +194,7 @@ public class StationRepository {
         }
         StationSummary.Latest latest = new StationSummary.Latest(
                 value, rs.getString("unit"), measuredAt, "OpenAQ", rs.getString("kind"),
-                rs.getString("reliability"), status);
+                rs.getString("reliability"), rs.getString("reliability_reason"), status);
         return new StationSummary(rs.getLong("id"), rs.getString("name"),
                 rs.getDouble("lat"), rs.getDouble("lon"), 0, latest);
     }

@@ -1,29 +1,46 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { getStations } from '../api/client';
-import type { StationSummary } from '../api/types';
+import { getFires, getStations } from '../api/client';
+import type { FireHotspots, StationSummary } from '../api/types';
+import { AdviceCard } from '../components/AdviceCard';
+import { FireSummary } from '../components/FireSummary';
+import { SourceComparisonCard } from '../components/SourceComparisonCard';
 import { FadeIn, PressScale, Pulse, useCountUp } from '../components/anim';
 import { StationMap } from '../components/StationMap';
-import { FarWarning, Glass, PmGauge, ReliabilityPill, SampleBanner, SectionTitle, vnTime } from '../components/ui';
+import {
+  FarWarning,
+  Glass,
+  PmGauge,
+  ReliabilityPill,
+  ReliabilityReason,
+  SampleBanner,
+  SectionTitle,
+  vnTime,
+} from '../components/ui';
 import { useLocation } from '../location';
 import { FAR_STATION_KM, PM_SCALE_NAME, glass, pm25Level, pmColors, text } from '../theme';
 
 export default function OverviewScreen({
   onOpen,
   onPickPlace,
+  onOpenSettings,
 }: {
   onOpen: (s: StationSummary) => void;
   onPickPlace: () => void;
+  onOpenSettings: () => void;
 }) {
   const { place } = useLocation();
   const [stations, setStations] = useState<StationSummary[] | null>(null);
   const [error, setError] = useState(false);
+  const [fires, setFires] = useState<FireHotspots | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setError(false);
+      // Fire hotspots are optional context (US10.1): a failure there never blocks the air quality screen
+      getFires(place.lat, place.lon).then(setFires, () => setFires(null));
       setStations(await getStations(place.lat, place.lon));
     } catch {
       setError(true);
@@ -73,21 +90,21 @@ export default function OverviewScreen({
       ) : null}
 
       {nearest ? (
+        <FadeIn delay={180}>
+          <SourceComparisonCard />
+        </FadeIn>
+      ) : null}
+
+      {stations ? (
         <FadeIn delay={240}>
-          <Glass>
-            <SectionTitle icon="✨">Tóm tắt</SectionTitle>
-            <Text style={styles.body}>
-              Không khí quanh bạn ở mức <Text style={styles.bold}>{pm25Level(nearest.latest.pm25).label.toLowerCase()}</Text>.{' '}
-              {pm25Level(nearest.latest.pm25).advice}
-            </Text>
-            <Text style={styles.note}>Văn bản mẫu · sau này do AI tạo từ số liệu đã kiểm tra</Text>
-          </Glass>
+          <AdviceCard onOpenSettings={onOpenSettings} />
         </FadeIn>
       ) : null}
 
       {stations ? (
         <FadeIn delay={300}>
-          <StationMap stations={stations} place={place} onOpen={onOpen} />
+          <StationMap stations={stations} place={place} onOpen={onOpen} fires={fires?.hotspots ?? []} />
+          {fires ? <FireSummary fires={fires} /> : null}
         </FadeIn>
       ) : null}
 
@@ -136,6 +153,7 @@ function Hero({ station, onPress }: { station: StationSummary; onPress: () => vo
           {latest.measuredAt ? ` · ${vnTime(latest.measuredAt)}` : ''}
         </Text>
       </View>
+      <ReliabilityReason reason={latest.reliabilityReason} />
     </PressScale>
   );
 }

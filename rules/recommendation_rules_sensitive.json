@@ -1,0 +1,83 @@
+{
+  "version": "1.0.0-draft",
+  "status": "DRAFT - chờ nhóm duyệt (T6.3-1)",
+  "note": "US6.3: quy tắc riêng cho nhóm nhạy cảm, ghép vào rules/recommendation_rules.json khi người dùng chọn một nhóm trong cài đặt. Mỗi quy tắc nằm chung group với quy tắc chung nên mỗi nhóm vẫn chỉ hiện khuyến cáo nặng nhất; khi bằng mức nặng thì quy tắc chung được giữ. Nhóm được chọn và lưu trên máy; app chỉ gửi mã nhóm, không gửi thông tin sức khỏe nào khác. Bản tham chiếu: data-pipeline/src/brweather_data/recommendations.py (evaluate(..., profile=...)). Ca kiểm thử: rules/recommendation_sensitive_cases.json.",
+  "profiles": {
+    "elderly": "Người cao tuổi",
+    "child": "Trẻ nhỏ",
+    "cardio_respiratory": "Người có bệnh hô hấp hoặc tim mạch"
+  },
+  "sources": {
+    "VN_AQI_LEVELS_SENSITIVE": {
+      "title": "Ý nghĩa các mức VN_AQI với người nhạy cảm: mức Trung bình (51-100) người nhạy cảm có thể chịu tác động; mức Kém (101-150) người nhạy cảm gặp vấn đề sức khỏe. Điểm gãy PM2.5 của hai mức là 25 và 50 µg/m³ (QĐ 1459/QĐ-TCMT)",
+      "issuer": "Tổng cục Môi trường (qua VTC News)",
+      "url": "https://vtcnews.vn/chi-so-o-nhiem-khong-khi-o-muc-bao-nhieu-la-an-toan-cho-suc-khoe-ar860790.html",
+      "note": "Cần đối chiếu bảng ý nghĩa các mức trong bản PDF QĐ 1459 trước khi chốt."
+    },
+    "BYT_SENSITIVE_GROUPS": {
+      "title": "Cục Phòng bệnh (Bộ Y tế): nhóm nhạy cảm (trẻ em, phụ nữ mang thai, người cao tuổi, người bệnh hô hấp và tim mạch) được khuyến nghị giảm thời gian hoạt động ngoài trời, theo dõi sức khỏe khi có triệu chứng bất thường, thực hiện các hoạt động trong nhà",
+      "issuer": "Bộ Y tế (qua Báo Đại biểu Nhân dân, VnEconomy)",
+      "url": "https://daibieunhandan.vn/ha-noi-o-nhiem-khong-khi-nghiem-trong-bo-y-te-dua-ra-khuyen-cao-10398175.html",
+      "note": "Chưa tìm được văn bản gốc trên cổng Bộ Y tế; cần bổ sung trước khi chốt."
+    }
+  },
+  "rules": [
+    {
+      "id": "SENS_PM_MASK",
+      "topic": "air",
+      "group": "pm_mask",
+      "severity": 2,
+      "audience": "sensitive",
+      "when": {
+        "input": "pm25_now",
+        "op": ">",
+        "value": 25
+      },
+      "message": "Bạn thuộc nhóm nhạy cảm: đeo khẩu trang đạt chuẩn khi ra ngoài, kể cả khi chỉ ra ngoài một lúc.",
+      "evidence": "PM2.5 hiện tại {value} µg/m³, trên mức 25 µg/m³ (ngưỡng cho nhóm nhạy cảm).",
+      "sources": [
+        "VN_AQI_LEVELS_SENSITIVE",
+        "BYT_SENSITIVE_GROUPS",
+        "QD_1459_TCMT"
+      ]
+    },
+    {
+      "id": "SENS_PM_LIMIT_OUTDOOR",
+      "topic": "air",
+      "group": "pm_activity",
+      "severity": 1,
+      "audience": "sensitive",
+      "when": {
+        "input": "pm25_now",
+        "op": ">",
+        "value": 50
+      },
+      "message": "Bạn thuộc nhóm nhạy cảm: giảm thời gian ở ngoài trời, tránh vận động gắng sức ngoài trời và để ý sức khỏe nếu có triệu chứng bất thường.",
+      "evidence": "PM2.5 hiện tại {value} µg/m³, trên mức 50 µg/m³ (ngưỡng cho nhóm nhạy cảm).",
+      "sources": [
+        "VN_AQI_LEVELS_SENSITIVE",
+        "BYT_SENSITIVE_GROUPS",
+        "QD_1459_TCMT"
+      ]
+    },
+    {
+      "id": "SENS_PM_STAY_INDOOR",
+      "topic": "air",
+      "group": "pm_activity",
+      "severity": 2,
+      "audience": "sensitive",
+      "when": {
+        "input": "pm25_now",
+        "op": ">",
+        "value": 80
+      },
+      "message": "Bạn thuộc nhóm nhạy cảm: nên ở trong nhà và chuyển hoạt động vào trong nhà. Nếu khó thở, ho, tức ngực, hãy đến cơ sở y tế.",
+      "evidence": "PM2.5 hiện tại {value} µg/m³, trên mức 80 µg/m³ (ngưỡng cho nhóm nhạy cảm).",
+      "sources": [
+        "BYT_SENSITIVE_GROUPS",
+        "BYT_AQI_GUIDANCE",
+        "QD_1459_TCMT"
+      ]
+    }
+  ]
+}

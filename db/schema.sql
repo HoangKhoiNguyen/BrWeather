@@ -58,7 +58,9 @@ CREATE TABLE IF NOT EXISTS weather_snapshots (
     current_wind_direction_deg     DOUBLE PRECISION,
     current_uv_index               DOUBLE PRECISION,
     -- Bản ghi thô (raw_payloads) của đúng lượt lấy này, để truy nguồn gốc (migration 002)
-    raw_payload_id                 BIGINT REFERENCES raw_payloads(id)
+    raw_payload_id                 BIGINT REFERENCES raw_payloads(id),
+    -- Cờ thời tiết vượt ngưỡng SP-04 do job flag_weather ghi (migration 010); NULL = chưa tính
+    threshold_flags                JSONB
 );
 
 CREATE TABLE IF NOT EXISTS weather_hourly (
@@ -155,7 +157,26 @@ CREATE TABLE IF NOT EXISTS alert_events (
     station_id       BIGINT REFERENCES stations(id),
     value            DOUBLE PRECISION,
     reason           TEXT NOT NULL,
-    suppressed       BOOLEAN NOT NULL DEFAULT FALSE   -- duplicate within 60 minutes
+    suppressed       BOOLEAN NOT NULL DEFAULT FALSE,  -- duplicate within 60 minutes
+    -- migration 011: 'observed' | 'forecast', and the hour of the reading / forecast that crossed the threshold
+    kind             TEXT,
+    data_time        TIMESTAMPTZ
+);
+
+-- Fire hotspots from NASA FIRMS around Hanoi (US10.1, migration 013); satellite detections, not confirmed fires
+CREATE TABLE IF NOT EXISTS fire_hotspots (
+    id              BIGSERIAL PRIMARY KEY,
+    source          TEXT NOT NULL,
+    satellite       TEXT NOT NULL,
+    acq_time        TIMESTAMPTZ NOT NULL,
+    lat             DOUBLE PRECISION NOT NULL,
+    lon             DOUBLE PRECISION NOT NULL,
+    confidence      TEXT CHECK (confidence IS NULL OR confidence IN ('low', 'nominal', 'high')),
+    frp_mw          DOUBLE PRECISION,
+    daynight        TEXT,
+    fetched_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    raw_payload_id  BIGINT REFERENCES raw_payloads(id),
+    UNIQUE (source, satellite, acq_time, lat, lon)
 );
 
 -- Pipeline run log (F00): success rate and debugging

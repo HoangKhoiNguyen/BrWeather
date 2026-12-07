@@ -86,10 +86,11 @@ export function Pill({ label, color, dark = true }: { label: string; color: stri
   );
 }
 
+// US4.1: "Thấp" reads as "cần kiểm tra" and never uses the red warning colour
 const RELIABILITY: Record<Reliability, { label: string; color: string }> = {
   high: { label: 'Tin cậy cao', color: pmColors.good },
-  medium: { label: 'Tin cậy TB', color: pmColors.moderate },
-  low: { label: 'Tin cậy thấp', color: pmColors.veryHigh },
+  medium: { label: 'Tin cậy trung bình', color: pmColors.moderate },
+  low: { label: 'Tin cậy thấp – cần kiểm tra', color: pmColors.none },
 };
 
 export function ReliabilityPill({ level }: { level: Reliability | null }) {
@@ -102,6 +103,14 @@ export function ReliabilityPill({ level }: { level: Reliability | null }) {
       <Text style={styles.outlineText}>{RELIABILITY[level].label}</Text>
     </View>
   );
+}
+
+/** US4.1: one plain-language line saying why the reading has this reliability level. */
+export function ReliabilityReason({ reason }: { reason: string | null }) {
+  if (!reason) {
+    return null;
+  }
+  return <Text style={styles.reliabilityReason}>{reason}</Text>;
 }
 
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
@@ -160,7 +169,8 @@ function Bar({
   index: number;
   forecast: boolean;
 }) {
-  const grow = useGrow(80 + index * 22, 700);
+  // Long charts (7 days = 168 bars) would take seconds to finish if every bar waited its turn
+  const grow = useGrow(80 + Math.min(index, 30) * 22, 700);
   const color = pm25Level(value).color;
   return (
     <Animated.View
@@ -174,6 +184,20 @@ function Bar({
       ]}
     />
   );
+}
+
+/** Hours to mark under a chart (US5.1): every hour in [from, to] gets a dot of that colour. */
+export interface ChartMark {
+  from: string;
+  to: string;
+  color: string;
+}
+
+/** The colour of the first mark covering the hour starting at `time`, if any. */
+export function markColorAt(time: string, marks: ChartMark[]): string | null {
+  const t = new Date(time).getTime();
+  const hit = marks.find(m => new Date(m.from).getTime() <= t && t <= new Date(m.to).getTime());
+  return hit ? hit.color : null;
 }
 
 /** Small legend: solid bar = measured, dashed outline = forecast. */
@@ -211,10 +235,14 @@ export function BarChart({
   data,
   height = 120,
   variant = 'observed',
+  marks = [],
+  axisLabel = vnTime,
 }: {
   data: SeriesPoint[];
   height?: number;
   variant?: 'observed' | 'forecast';
+  marks?: ChartMark[];
+  axisLabel?: (iso: string) => string;
 }) {
   if (data.length === 0) {
     return <Text style={styles.chartEmpty}>Không có dữ liệu</Text>;
@@ -232,10 +260,22 @@ export function BarChart({
           </View>
         ))}
       </View>
+      {marks.length > 0 ? (
+        <View style={styles.markRow} accessibilityLabel="Các giờ có bất thường được đánh dấu bằng chấm màu">
+          {data.map(p => {
+            const color = markColorAt(p.time, marks);
+            return (
+              <View key={p.time} style={styles.markSlot}>
+                {color ? <View style={[styles.markDot, { backgroundColor: color }]} /> : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
       <View style={styles.axis}>
         {ticks.map(i => (
           <Text key={i} style={styles.axisText}>
-            {vnTime(data[i].time)}
+            {axisLabel(data[i].time)}
           </Text>
         ))}
       </View>
@@ -285,6 +325,7 @@ const styles = StyleSheet.create({
     backgroundColor: glass.highlight,
   },
   outlineText: { fontSize: 12, fontWeight: '600', color: text.primary },
+  reliabilityReason: { fontSize: 12, lineHeight: 17, color: text.secondary, marginTop: 8 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   chip: {
     paddingHorizontal: 16,
@@ -315,6 +356,9 @@ const styles = StyleSheet.create({
   barSlot: { flex: 1, marginHorizontal: 1.5, justifyContent: 'flex-end', height: '100%' },
   bar: { borderRadius: 4, transformOrigin: 'bottom' },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  markRow: { flexDirection: 'row', height: 10, marginTop: 4 },
+  markSlot: { flex: 1, marginHorizontal: 1.5, alignItems: 'center', justifyContent: 'center' },
+  markDot: { width: 7, height: 7, borderRadius: 4 },
   axisText: { fontSize: 11, color: text.faint },
   barForecast: { borderWidth: 1.5, borderStyle: 'dashed', backgroundColor: 'rgba(255,255,255,0.08)' },
   legend: { flexDirection: 'row', gap: 16, marginBottom: 10 },

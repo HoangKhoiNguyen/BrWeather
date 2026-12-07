@@ -1,7 +1,9 @@
 # Secrets
 .env
 *.keystore
+*.jks
 google-services.json
+secrets/
 
 # Python
 __pycache__/

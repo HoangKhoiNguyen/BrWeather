@@ -14,7 +14,11 @@ public record StationSummary(
         double distanceKm,
         Latest latest) {
 
-    /** value is null when there is no reading; status is ok | stale | missing. */
+    /**
+     * value is null when there is no reading; status is ok | stale | missing.
+     * reliability is high | medium | low (null before the first reliability run);
+     * reliabilityReason is the one-line Vietnamese reason shown under it (US4.1), null when unknown.
+     */
     public record Latest(
             Double pm25,
             String unit,
@@ -22,6 +26,7 @@ public record StationSummary(
             String source,
             String kind,
             String reliability,
+            String reliabilityReason,
             String status) {
     }
 

@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "brweather/explanation-input/1",
+  "title": "Đầu vào lời giải thích bất thường (US6.1, T6.1-2)",
+  "description": "Backend dựng từ một dòng bảng anomalies (cột + details) và tên trạm. Thiếu số liệu thì để null, không bao giờ là 0. Chỉ các con số có ở đây mới được xuất hiện trong lời giải thích.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "anomaly_id",
+    "station",
+    "direction",
+    "start_time",
+    "duration_hours",
+    "category",
+    "reason"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "explanation-input/1"
+    },
+    "anomaly_id": {
+      "type": "integer",
+      "description": "anomalies.id"
+    },
+    "station": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "direction": {
+      "enum": [
+        "up",
+        "down"
+      ],
+      "description": "anomalies.direction"
+    },
+    "start_time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "anomalies.start_time"
+    },
+    "end_time": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "anomalies.end_time (giờ cuối bị gắn cờ, tính cả giờ đó)"
+    },
+    "peak_time": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date-time",
+      "description": "anomalies.peak_time"
+    },
+    "duration_hours": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "details.duration_hours"
+    },
+    "peak_value": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "anomalies.peak_value, µg/m³"
+    },
+    "baseline_value": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "anomalies.baseline_value: trung vị 72 giờ trước, µg/m³"
+    },
+    "change_value": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "details.change = đỉnh − nền, µg/m³ (âm khi giảm). Có trường này LLM mới được nêu chênh lệch"
+    },
+    "category": {
+      "enum": [
+        "data",
+        "environment",
+        "needs_review"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "neighbour_confirms",
+        "no_neighbour",
+        "neighbours_disagree",
+        "flagged_values",
+        "flatline",
+        "after_signal_gap",
+        "isolated_spike"
+      ],
+      "description": "details.reason"
+    },
+    "neighbour_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "details.neighbour_count"
+    },
+    "confirming_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "độ dài details.confirming_neighbours (0 nếu có lân cận mà không trạm nào xác nhận)"
+    },
+    "identical_hours": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "details.identical_hours (lý do flatline)"
+    },
+    "gap_before_hours": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "details.gap_before_hours"
+    },
+    "radius_km": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Bán kính lân cận, mặc định 10"
+    },
+    "window_hours": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Cửa sổ nền, mặc định 72"
+    },
+    "reliability_level": {
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        null
+      ],
+      "description": "Mức tin cậy mới nhất của trạm (chỉ để app hiển thị, không đưa vào lời giải thích)"
+    }
+  }
+}

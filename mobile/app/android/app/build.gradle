@@ -1,6 +1,11 @@
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
+// US7.2: Firebase push notifications. google-services.json comes from the team's Firebase project and is not in
+// git; without it the app builds and runs with in-app alerts only (docs/push-notifications.md).
+if (file("google-services.json").exists()) {
+    apply plugin: "com.google.gms.google-services"
+}
 
 /**
  * This is the configuration block to customize your React Native Android app.
@@ -92,17 +97,41 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // C-16: the upload key is read from ~/.gradle/gradle.properties (never from the repo).
+        // See docs/release-apk.md for the four BRWEATHER_UPLOAD_* properties.
+        if (project.hasProperty('BRWEATHER_UPLOAD_STORE_FILE')) {
+            release {
+                storeFile file(BRWEATHER_UPLOAD_STORE_FILE)
+                storePassword BRWEATHER_UPLOAD_STORE_PASSWORD
+                keyAlias BRWEATHER_UPLOAD_KEY_ALIAS
+                keyPassword BRWEATHER_UPLOAD_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Signed with the team's upload key when configured; otherwise the debug key, with a warning
+            if (project.hasProperty('BRWEATHER_UPLOAD_STORE_FILE')) {
+                signingConfig signingConfigs.release
+            } else {
+                logger.warn("brWeather: BRWEATHER_UPLOAD_STORE_FILE is not set, the release APK is signed with the debug key (not for handover, see docs/release-apk.md)")
+                signingConfig signingConfigs.debug
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+}
+
+// C-16: a release APK must not point to the placeholder API address in src/config.ts
+gradle.taskGraph.whenReady { graph ->
+    if (graph.allTasks.any { it.project == project && it.name.toLowerCase().contains("release") }) {
+        def config = file("../../src/config.ts")
+        if (config.exists() && config.text.contains("CHANGE-ME")) {
+            throw new GradleException("brWeather: set RELEASE_API_BASE_URL in src/config.ts to the server's HTTPS address before building a release (docs/release-apk.md)")
         }
     }
 }

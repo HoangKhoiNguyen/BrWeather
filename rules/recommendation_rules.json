@@ -7,7 +7,7 @@
     "Ngưỡng PM2.5 là nồng độ µg/m³ (không phải AQI). Các mốc 50/80/150/250 là điểm gãy PM2.5 trong QĐ 1459/QĐ-TCMT, dùng để gắn với các mức khuyến cáo của Bộ Y tế; app không tính và không hiển thị AQI.",
     "Đầu vào thiếu hoặc cũ (quá 3 giờ với PM2.5) phải truyền null; quy tắc dùng đầu vào null không được đánh giá và chủ đề đó vào danh sách missing_topics.",
     "Trong mỗi nhóm (group) chỉ quy tắc nặng nhất (severity lớn nhất) được hiển thị.",
-    "Khuyến cáo cho nhóm nhạy cảm (US6.3) làm ở Sprint 4, chưa có trong bản này."
+    "Khuyến cáo cho nhóm nhạy cảm (US6.3, T6.3-1) nằm ở rules/recommendation_rules_sensitive.json, chỉ được ghép vào khi người dùng chọn nhóm nhạy cảm."
   ],
   "inputs": {
     "pm25_now": "PM2.5 mới nhất dùng được (µg/m³) của trạm gần nhất, không cũ quá 3 giờ",

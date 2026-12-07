@@ -7,21 +7,26 @@ import type { StationSummary } from './src/api/types';
 import { FadeIn } from './src/components/anim';
 import { SkyBackground } from './src/components/sky';
 import { LocationProvider, useLocation } from './src/location';
+import { ProfileProvider } from './src/profile';
+import { initPush } from './src/push';
 import AlertsScreen from './src/screens/AlertsScreen';
 import LocationScreen from './src/screens/LocationScreen';
 import OverviewScreen from './src/screens/OverviewScreen';
 import PlannerScreen from './src/screens/PlannerScreen';
+import RouteScreen from './src/screens/RouteScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 import StationDetailScreen from './src/screens/StationDetailScreen';
 import WeatherScreen from './src/screens/WeatherScreen';
 import { glass, skyFor, text } from './src/theme';
 import type { SkyKind } from './src/theme';
 
-type Tab = 'overview' | 'weather' | 'planner' | 'alerts';
+type Tab = 'overview' | 'weather' | 'planner' | 'route' | 'alerts';
 
 const TABS: Array<{ id: Tab; label: string; icon: string }> = [
   { id: 'overview', label: 'Không khí', icon: '🌫️' },
   { id: 'weather', label: 'Thời tiết', icon: '⛅' },
   { id: 'planner', label: 'Chọn giờ', icon: '🏃' },
+  { id: 'route', label: 'Đường đi', icon: '🛵' },
   { id: 'alerts', label: 'Cảnh báo', icon: '🔔' },
 ];
 
@@ -65,7 +70,19 @@ function Main() {
   const [tab, setTab] = useState<Tab>('overview');
   const [station, setStation] = useState<StationSummary | null>(null);
   const [pickingPlace, setPickingPlace] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [sky, setSky] = useState<SkyKind>('clear-day');
+
+  // US7.2: tapping a push notification opens the alerts tab
+  useEffect(
+    () =>
+      initPush(() => {
+        setStation(null);
+        setSettingsOpen(false);
+        setTab('alerts');
+      }),
+    [],
+  );
 
   // The whole app sits under a sky that follows the current weather and time of day
   useEffect(() => {
@@ -83,6 +100,10 @@ function Main() {
         setPickingPlace(false);
         return true;
       }
+      if (settingsOpen) {
+        setSettingsOpen(false);
+        return true;
+      }
       if (station) {
         setStation(null);
         return true;
@@ -90,15 +111,16 @@ function Main() {
       return false;
     });
     return () => sub.remove();
-  }, [station, pickingPlace]);
+  }, [station, pickingPlace, settingsOpen]);
 
   const selectTab = (id: Tab) => {
     setStation(null);
     setPickingPlace(false);
+    setSettingsOpen(false);
     setTab(id);
   };
 
-  const screenKey = pickingPlace ? 'place' : station ? `station-${station.id}` : tab;
+  const screenKey = pickingPlace ? 'place' : settingsOpen ? 'settings' : station ? `station-${station.id}` : tab;
 
   return (
     <View style={styles.root}>
@@ -107,14 +129,22 @@ function Main() {
         <FadeIn key={screenKey} style={styles.content}>
           {pickingPlace ? (
             <LocationScreen onDone={() => setPickingPlace(false)} />
+          ) : settingsOpen ? (
+            <SettingsScreen onDone={() => setSettingsOpen(false)} />
           ) : station ? (
             <StationDetailScreen station={station} onBack={() => setStation(null)} />
           ) : tab === 'overview' ? (
-            <OverviewScreen onOpen={setStation} onPickPlace={() => setPickingPlace(true)} />
+            <OverviewScreen
+              onOpen={setStation}
+              onPickPlace={() => setPickingPlace(true)}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
           ) : tab === 'weather' ? (
             <WeatherScreen />
           ) : tab === 'planner' ? (
             <PlannerScreen />
+          ) : tab === 'route' ? (
+            <RouteScreen />
           ) : (
             <AlertsScreen />
           )}
@@ -130,7 +160,9 @@ export default function App() {
     <SafeAreaProvider>
       <StatusBar barStyle="light-content" />
       <LocationProvider>
-        <Main />
+        <ProfileProvider>
+          <Main />
+        </ProfileProvider>
       </LocationProvider>
     </SafeAreaProvider>
   );

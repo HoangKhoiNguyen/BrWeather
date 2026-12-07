@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { getWeather } from '../api/client';
-import type { Weather } from '../api/types';
+import type { Weather, WeatherFlag } from '../api/types';
 import { FadeIn, useCountUp, useGrow } from '../components/anim';
+import { OfficialWarningsCard } from '../components/OfficialWarningsCard';
 import { WeatherHeroIcon } from '../components/sky';
 import { Glass, SampleBanner, SectionTitle, fmt, vnDay, vnTime, weatherInfo } from '../components/ui';
 import { useLocation } from '../location';
@@ -122,21 +123,33 @@ export default function WeatherScreen() {
                       💧{rain === null ? '–' : `${rain}%`}
                     </Text>
                     <Text style={styles.hourTemp}>{h.temperatureC === null ? '–' : `${Math.round(h.temperatureC)}°`}</Text>
+                    <Text style={styles.hourSmall}>
+                      {h.precipitationMm === null ? '– mm' : `${fmtNum(h.precipitationMm)} mm`}
+                    </Text>
+                    <Text style={styles.hourSmall}>💨{h.windKmh === null ? '–' : Math.round(h.windKmh)}</Text>
+                    {h.flags.length > 0 ? <Text style={styles.hourFlag}>⚠️</Text> : null}
                   </View>
                 </React.Fragment>
               );
             })}
           </ScrollView>
           <Text style={styles.rainNote}>
-            💧 = khả năng có mưa trong giờ đó (xác suất), không phải thời lượng hay lượng mưa.
+            💧 = khả năng có mưa trong giờ đó (xác suất), không phải thời lượng. mm = lượng mưa dự báo, 💨 = gió
+            (km/h). ⚠️ = vượt ngưỡng thời tiết, xem mục bên dưới.
           </Text>
         </Glass>
       </FadeIn>
+
+      <WeatherFlags weather={w} />
 
       <FadeIn delay={280}>
         <Glass>
           <SectionTitle icon="📅">Dự báo 7 ngày (°C)</SectionTitle>
           <DailyList weather={w} />
+          <Text style={styles.issued}>
+            Dự báo {w.source} (dữ liệu mô hình), phát hành {vnTime(w.fetchedAt)} {vnDay(w.fetchedAt)}. 💧 = khả năng mưa
+            cao nhất trong ngày; ↑↓ = giờ mặt trời mọc, lặn.
+          </Text>
         </Glass>
       </FadeIn>
 
@@ -173,6 +186,10 @@ export default function WeatherScreen() {
           </Tile>
         </View>
       </FadeIn>
+
+      <FadeIn delay={600}>
+        <OfficialWarningsCard />
+      </FadeIn>
     </ScrollView>
   );
 }
@@ -199,10 +216,21 @@ function DailyList({ weather }: { weather: Weather }) {
     <View>
       {weather.daily.map((d, i) => (
         <View key={d.date} style={[styles.day, i > 0 && styles.dayLine]}>
-          <Text style={styles.dayName}>{vnDay(d.date, true)}</Text>
+          <View style={styles.dayNameBox}>
+            <Text style={styles.dayName}>
+              {vnDay(d.date, true)}
+              {d.flags.length > 0 ? ' ⚠️' : ''}
+            </Text>
+            <Text style={styles.daySun}>
+              ↑{d.sunrise ? vnTime(d.sunrise) : '–'} ↓{d.sunset ? vnTime(d.sunset) : '–'}
+            </Text>
+          </View>
           <View style={styles.dayIconBox}>
             <Text style={styles.dayIcon}>{weatherInfo(d.weatherCode).icon}</Text>
-            {(d.precipitationMm ?? 0) > 0 ? <Text style={styles.dayRain}>{d.precipitationMm} mm</Text> : null}
+            <Text style={styles.dayRain}>
+              💧{d.precipitationProbMaxPct === null ? '–' : `${Math.round(d.precipitationProbMaxPct)}%`}
+            </Text>
+            {(d.precipitationMm ?? 0) > 0 ? <Text style={styles.dayRain}>{fmtNum(d.precipitationMm ?? 0)} mm</Text> : null}
           </View>
           <Text style={styles.dayMin}>{fmtDeg(d.minC)}</Text>
           <RangeBar left={((d.minC ?? lo) - lo) / span} right={((d.maxC ?? hi) - lo) / span} index={i} />
@@ -210,6 +238,58 @@ function DailyList({ weather }: { weather: Weather }) {
         </View>
       ))}
     </View>
+  );
+}
+
+/** Vietnamese number with one decimal: 1.25 -> "1,3", 2 -> "2". */
+export function fmtNum(v: number): string {
+  const r = Math.round(v * 10) / 10;
+  return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',');
+}
+
+/** Flagged hours and days, grouped by phenomenon (US5.3). Hidden when nothing is flagged. */
+export function collectFlags(w: Weather): Array<{ flag: WeatherFlag; when: string }> {
+  const out: Array<{ flag: WeatherFlag; when: string }> = [];
+  const seenHour = new Set<string>();
+  for (const h of w.hourly) {
+    for (const f of h.flags) {
+      if (!seenHour.has(f.code)) {
+        seenHour.add(f.code);
+        out.push({ flag: f, when: `từ ${vnTime(h.time)} ${vnDay(h.time)}` });
+      }
+    }
+  }
+  for (const d of w.daily) {
+    for (const f of d.flags) {
+      out.push({ flag: f, when: vnDay(d.date) });
+    }
+  }
+  return out;
+}
+
+function WeatherFlags({ weather }: { weather: Weather }) {
+  const items = collectFlags(weather);
+  if (items.length === 0) {
+    return null;
+  }
+  return (
+    <FadeIn delay={220}>
+      <Glass style={styles.flagCard}>
+        <SectionTitle icon="⚠️">Thời tiết đáng chú ý</SectionTitle>
+        {items.map((it, i) => (
+          <View key={`${it.flag.code}-${i}`} style={styles.flagRow}>
+            <Text style={styles.flagLabel}>{it.flag.label}</Text>
+            <Text style={styles.flagMeta}>
+              {it.when} · ngưỡng {it.flag.threshold}
+            </Text>
+          </View>
+        ))}
+        <Text style={styles.issued}>
+          Theo dự báo của {weather.source}, phát hành {vnTime(weather.fetchedAt)} {vnDay(weather.fetchedAt)}. Không phải
+          cảnh báo thiên tai chính thức.
+        </Text>
+      </Glass>
+    </FadeIn>
   );
 }
 
@@ -345,7 +425,16 @@ const styles = StyleSheet.create({
   hourTemp: { fontSize: 19, fontWeight: '500', color: text.primary },
   day: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 8 },
   dayLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: glass.border },
-  dayName: { width: 72, fontSize: 16, fontWeight: '600', color: text.primary },
+  dayNameBox: { width: 84 },
+  dayName: { fontSize: 16, fontWeight: '600', color: text.primary },
+  daySun: { fontSize: 10, color: text.faint, marginTop: 2 },
+  hourSmall: { fontSize: 10, color: text.secondary, marginTop: 2 },
+  hourFlag: { fontSize: 12, marginTop: 2 },
+  issued: { fontSize: 11, color: text.faint, marginTop: 10, lineHeight: 16 },
+  flagCard: { borderColor: 'rgba(250,204,21,0.6)' },
+  flagRow: { paddingVertical: 6 },
+  flagLabel: { fontSize: 15, fontWeight: '700', color: text.primary },
+  flagMeta: { fontSize: 12, color: text.secondary, marginTop: 2 },
   dayIconBox: { width: 46, alignItems: 'center' },
   dayIcon: { fontSize: 22 },
   dayRain: { fontSize: 10, fontWeight: '700', color: '#8FD3FF' },

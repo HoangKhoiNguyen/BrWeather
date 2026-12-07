@@ -1,6 +1,6 @@
 # brWeather mobile (React Native + TypeScript, Android)
 
-Mã nguồn app nằm trong `app/`. Hiện app chạy bằng **dữ liệu mẫu** (`USE_MOCK = true` trong `app/src/api/client.ts`).
+Mã nguồn app nằm trong `app/`. App gọi backend thật (`USE_MOCK = false` trong `app/src/api/client.ts`; đặt `true` để chạy bằng dữ liệu mẫu có nhãn khi không có backend). Địa chỉ backend nằm ở `app/src/config.ts`: bản debug gọi `10.0.2.2:8080` (máy chạy emulator), bản release gọi địa chỉ HTTPS của máy chủ chung. Đóng gói APK để cài trên điện thoại thật: `docs/release-apk.md`.
 
 ## Cần cài
 
@@ -44,13 +44,13 @@ Sửa code trong `src/` rồi lưu, màn hình tự cập nhật (Fast Refresh).
 | Thư mục | Nội dung |
 |---|---|
 | `api/` | `types.ts` theo `docs/api-contract.md`; `mock.ts` dữ liệu mẫu; `client.ts` chọn giữa dữ liệu mẫu và backend |
-| `screens/` | Không khí (F01, bản đồ), Chi tiết trạm (F02–F04), Thời tiết (F09), Chọn giờ (F05, F06), Cảnh báo (F07a), Chọn địa điểm (F11) |
+| `screens/` | Không khí (F01, bản đồ), Chi tiết trạm (F02–F04), Thời tiết (F09), Chọn giờ (F05, F06), Cảnh báo (F07a), Chọn địa điểm (F11), Đường đi (US9.1, US9.2), Cài đặt (nhóm nhạy cảm, xóa dữ liệu) |
 | `components/` | Thẻ, nhãn độ tin cậy, nút chọn, biểu đồ cột (số đo nét liền, dự báo viền đứt), bản đồ trạm, định dạng giờ Việt Nam |
 | `location.tsx` | Địa điểm đang xem (GPS, chọn tay hoặc mặc định), danh sách quận, tính khoảng cách |
 
 Bản đồ dùng MapLibre với tile OpenStreetMap của OpenFreeMap (không cần khóa). Vị trí chỉ xin quyền khi bấm "Dùng vị trí hiện tại", chỉ dùng vị trí gần đúng, không chạy nền. Trên máy ảo, đặt vị trí Hà Nội bằng **Extended Controls (⋯) → Location**.
 
-Chưa làm: lưu địa điểm đã chọn sau khi tắt app, kết nối backend thật.
+Dữ liệu lưu trên máy (AsyncStorage): địa điểm đã lưu (tối đa 5), nhóm nhạy cảm, mã thiết bị ẩn danh. Nút xóa trong Cài đặt xóa cả dữ liệu trên máy và dữ liệu cảnh báo trên máy chủ.
 
 ## Quy tắc hiển thị
 
