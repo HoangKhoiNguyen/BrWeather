@@ -1,0 +1,390 @@
+{
+  "version": 1,
+  "description": "Fixed event sequence test cases for US7.1 alert evaluation and 60-minute deduplication (#119 / T7.1-5)",
+  "dedup_window_minutes": 60,
+  "stale_threshold_hours": 3.0,
+  "cases": [
+    {
+      "case_id": "observed_above_threshold_emits_alert",
+      "description": "PM2.5 thực đo hợp lệ vượt ngưỡng (> threshold) sẽ phát cảnh báo không bị suppress",
+      "subscription": {
+        "id": 1,
+        "pm25_threshold": 50.0,
+        "use_forecast": false,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 65.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        }
+      ],
+      "expected": [
+        {
+          "emitted": true,
+          "suppressed": false,
+          "trigger_kind": "observed"
+        }
+      ]
+    },
+    {
+      "case_id": "observed_exact_threshold_no_alert",
+      "description": "PM2.5 bằng đúng ngưỡng (== threshold) không phát cảnh báo (điều kiện nghiêm ngặt > threshold)",
+      "subscription": {
+        "id": 2,
+        "pm25_threshold": 50.0,
+        "use_forecast": true,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 50.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": 50.0
+        }
+      ],
+      "expected": [
+        {
+          "emitted": false,
+          "suppressed": false,
+          "trigger_kind": null
+        }
+      ]
+    },
+    {
+      "case_id": "dedup_within_60_minutes",
+      "description": "Các lần vượt ngưỡng trong vòng < 60 phút bị suppressed=true; đúng mốc 60 phút được gửi lại",
+      "subscription": {
+        "id": 3,
+        "pm25_threshold": 50.0,
+        "use_forecast": false,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 65.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        },
+        {
+          "evaluated_at": "2026-12-07T01:30:00Z",
+          "observed_pm25": 70.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        },
+        {
+          "evaluated_at": "2026-12-07T01:59:00Z",
+          "observed_pm25": 72.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        },
+        {
+          "evaluated_at": "2026-12-07T02:00:00Z",
+          "observed_pm25": 68.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        }
+      ],
+      "expected": [
+        {
+          "emitted": true,
+          "suppressed": false,
+          "trigger_kind": "observed"
+        },
+        {
+          "emitted": true,
+          "suppressed": true,
+          "trigger_kind": "observed"
+        },
+        {
+          "emitted": true,
+          "suppressed": true,
+          "trigger_kind": "observed"
+        },
+        {
+          "emitted": true,
+          "suppressed": false,
+          "trigger_kind": "observed"
+        }
+      ]
+    },
+    {
+      "case_id": "suppressed_event_does_not_reset_60m_timer",
+      "description": "Sự kiện bị suppress ở phút thứ 40 không làm reset cửa sổ 60 phút tính từ lần gửi thật gần nhất",
+      "subscription": {
+        "id": 4,
+        "pm25_threshold": 50.0,
+        "use_forecast": false,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 65.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        },
+        {
+          "evaluated_at": "2026-12-07T01:40:00Z",
+          "observed_pm25": 75.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        },
+        {
+          "evaluated_at": "2026-12-07T02:05:00Z",
+          "observed_pm25": 70.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        }
+      ],
+      "expected": [
+        {
+          "emitted": true,
+          "suppressed": false,
+          "trigger_kind": "observed"
+        },
+        {
+          "emitted": true,
+          "suppressed": true,
+          "trigger_kind": "observed"
+        },
+        {
+          "emitted": true,
+          "suppressed": false,
+          "trigger_kind": "observed"
+        }
+      ]
+    },
+    {
+      "case_id": "forecast_triggers_when_use_forecast_true",
+      "description": "Thực đo dưới ngưỡng nhưng dự báo vượt ngưỡng và use_forecast=true sẽ phát cảnh báo loại forecast",
+      "subscription": {
+        "id": 5,
+        "pm25_threshold": 50.0,
+        "use_forecast": true,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 30.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": 62.0
+        }
+      ],
+      "expected": [
+        {
+          "emitted": true,
+          "suppressed": false,
+          "trigger_kind": "forecast"
+        }
+      ]
+    },
+    {
+      "case_id": "forecast_ignored_when_use_forecast_false",
+      "description": "Khi use_forecast=false thì dự báo vượt ngưỡng không kích hoạt cảnh báo",
+      "subscription": {
+        "id": 6,
+        "pm25_threshold": 50.0,
+        "use_forecast": false,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 30.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": 80.0
+        }
+      ],
+      "expected": [
+        {
+          "emitted": false,
+          "suppressed": false,
+          "trigger_kind": null
+        }
+      ]
+    },
+    {
+      "case_id": "disabled_subscription_never_emits",
+      "description": "Subscription có enabled=false không bao giờ phát cảnh báo dù thực đo và dự báo đều vượt ngưỡng",
+      "subscription": {
+        "id": 7,
+        "pm25_threshold": 35.0,
+        "use_forecast": true,
+        "enabled": false
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 120.0,
+          "observed_age_hours": 0.2,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": 150.0
+        }
+      ],
+      "expected": [
+        {
+          "emitted": false,
+          "suppressed": false,
+          "trigger_kind": null
+        }
+      ]
+    },
+    {
+      "case_id": "stale_observed_over_3h_ignored",
+      "description": "Thực đo cũ > 3 giờ bị bỏ qua không kích hoạt; đúng 3.0 giờ vẫn hợp lệ",
+      "subscription": {
+        "id": 8,
+        "pm25_threshold": 50.0,
+        "use_forecast": false,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 95.0,
+          "observed_age_hours": 3.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        },
+        {
+          "evaluated_at": "2026-12-07T02:00:00Z",
+          "observed_pm25": 88.0,
+          "observed_age_hours": 3.0,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": null
+        }
+      ],
+      "expected": [
+        {
+          "emitted": false,
+          "suppressed": false,
+          "trigger_kind": null
+        },
+        {
+          "emitted": true,
+          "suppressed": false,
+          "trigger_kind": "observed"
+        }
+      ]
+    },
+    {
+      "case_id": "flagged_flatline_or_out_of_range_ignored",
+      "description": "Số đo gắn cờ flatline, out_of_range hoặc suspect không được phép kích hoạt cảnh báo thực đo",
+      "subscription": {
+        "id": 9,
+        "pm25_threshold": 50.0,
+        "use_forecast": false,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 90.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "flatline",
+          "forecast_max_pm25": null
+        },
+        {
+          "evaluated_at": "2026-12-07T02:00:00Z",
+          "observed_pm25": 600.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "out_of_range",
+          "forecast_max_pm25": null
+        },
+        {
+          "evaluated_at": "2026-12-07T03:00:00Z",
+          "observed_pm25": 85.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "suspect",
+          "forecast_max_pm25": null
+        }
+      ],
+      "expected": [
+        {
+          "emitted": false,
+          "suppressed": false,
+          "trigger_kind": null
+        },
+        {
+          "emitted": false,
+          "suppressed": false,
+          "trigger_kind": null
+        },
+        {
+          "emitted": false,
+          "suppressed": false,
+          "trigger_kind": null
+        }
+      ]
+    },
+    {
+      "case_id": "null_values_never_trigger_alert",
+      "description": "Dữ liệu thiếu (null) không bao giờ được coi là 0 hay vượt ngưỡng để phát cảnh báo",
+      "subscription": {
+        "id": 10,
+        "pm25_threshold": 0.0,
+        "use_forecast": true,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": null,
+          "observed_age_hours": null,
+          "observed_quality_flag": null,
+          "forecast_max_pm25": null
+        }
+      ],
+      "expected": [
+        {
+          "emitted": false,
+          "suppressed": false,
+          "trigger_kind": null
+        }
+      ]
+    },
+    {
+      "case_id": "observed_takes_precedence_over_forecast",
+      "description": "Khi cả thực đo hợp lệ và dự báo đều vượt ngưỡng, lý do kích hoạt ưu tiên observed",
+      "subscription": {
+        "id": 11,
+        "pm25_threshold": 50.0,
+        "use_forecast": true,
+        "enabled": true
+      },
+      "events": [
+        {
+          "evaluated_at": "2026-12-07T01:00:00Z",
+          "observed_pm25": 70.0,
+          "observed_age_hours": 0.5,
+          "observed_quality_flag": "ok",
+          "forecast_max_pm25": 85.0
+        }
+      ],
+      "expected": [
+        {
+          "emitted": true,
+          "suppressed": false,
+          "trigger_kind": "observed"
+        }
+      ]
+    }
+  ]
+}
