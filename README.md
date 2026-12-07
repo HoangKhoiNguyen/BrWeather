@@ -33,6 +33,7 @@
    python -m brweather_data.jobs.ingest_hourly
    python -m brweather_data.jobs.compute_reliability      # mức tin cậy mỗi trạm (scheduler chạy sau ingest)
    python -m brweather_data.jobs.detect_anomalies         # bất thường PM2.5 + phân loại (scheduler chạy sau tin cậy)
+   python -m brweather_data.jobs.forecast_pm25            # dự báo PM2.5 24 giờ, persistence (scheduler chạy cuối)
    python -m brweather_data.jobs.backfill_pm25 --days 14  # lịch sử PM2.5
    python -m brweather_data.jobs.data_report runs         # xem lượt chạy (cũng có: weather, pm25)
    ```
