@@ -5,6 +5,7 @@ import type {
   Explanation,
   RouteConditions,
   RouteRequest,
+  SourceComparison,
   AlertEvent,
   RecommendationRequest,
   RecommendationResult,
@@ -182,6 +183,20 @@ export function mockExplanation(anomalyId: number): Explanation {
     model: 'template-v1',
     issues: [],
     generated_at: new Date().toISOString(),
+  };
+}
+
+export function mockSourceComparison(): SourceComparison {
+  const t = iso(currentHour());
+  return {
+    sources: [
+      { name: 'OpenAQ', kind: 'observed', scale: 'ugm3', value: 42, unit: 'µg/m³', distanceKm: 2.4, measuredAt: t, stationKey: 'openaq:1', stationName: 'Trạm mẫu', gridKm: null, attribution: 'OpenAQ', status: 'ok' },
+      { name: 'aqicn', kind: 'observed', scale: 'us_aqi', value: 117, unit: 'AQI', distanceKm: 5.7, measuredAt: t, stationKey: 'aqicn:1', stationName: 'Hanoi', gridKm: null, attribution: 'World Air Quality Index Project (aqicn.org) và cơ quan gốc', status: 'ok' },
+      { name: 'Open-Meteo', kind: 'modelled', scale: 'ugm3', value: 55, unit: 'µg/m³', distanceKm: null, measuredAt: t, stationKey: null, stationName: null, gridKm: 45, attribution: 'Open-Meteo Air Quality (CAMS), CC BY 4.0', status: 'ok' },
+    ],
+    causes: ['different_scale', 'coarse_grid', 'different_station'],
+    sentence: 'Số liệu khác nhau chủ yếu vì hai nguồn dùng thang khác nhau (nồng độ PM2.5 tính bằng µg/m³ và chỉ số AQI theo thang của Mỹ), nên cùng một mức bụi sẽ ra hai con số khác nhau, và Open-Meteo là dữ liệu mô hình tính trên ô lưới rộng khoảng 45 km, chỉ cho mức chung của cả vùng chứ không đo tại một điểm.',
+    note: 'Dữ liệu mẫu.',
   };
 }
 

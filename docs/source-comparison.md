@@ -4,6 +4,11 @@
 
 - Câu mẫu: `rules/source_comparison_sentences.json`.
 - Bản tham chiếu: `data-pipeline/src/brweather_data/source_comparison.py`. Kiểm thử: `data-pipeline/tests/test_source_comparison.py`.
+- Bảng ca dùng chung (12 ca): `rules/source_comparison_cases.json`. Python và Java (`SourceComparisonTest`) cho cùng nguyên nhân và cùng câu.
+- Backend (T4.3-1, T4.3-3): `GET /api/v1/sources/compare` trong `backend/.../compare/`. aqicn cần `AQICN_TOKEN`; thiếu token thì nguồn này có trạng thái `not_configured`, các nguồn khác vẫn so.
+- App (T4.3-4): thẻ "Vì sao số này khác ứng dụng khác?" trên màn Không khí. Chỉ gọi API khi người dùng chạm vào thẻ, để không tốn lượt gọi aqicn.
+
+**Còn chờ xác nhận:** aqicn trả `iaqi.pm25.v` dưới dạng chỉ số AQI thang Mỹ (theo tài liệu aqicn), nên backend gắn `scale = us_aqi`. hungpvc kiểm tra một câu trả lời thật ở T4.3-1; nếu sai thì sửa `LiveSources.parseAqicn`.
 
 ## Đầu vào: thuộc tính của mỗi nguồn
 

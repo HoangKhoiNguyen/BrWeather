@@ -1,7 +1,9 @@
 """T4.3-2: sentences explaining why sources disagree (rules/source_comparison_sentences.json)."""
+import json
+
 import pytest
 
-from brweather_data.source_comparison import explain, load_sentences
+from brweather_data.source_comparison import RULES_PATH, explain, load_sentences
 
 OPENAQ = {"name": "OpenAQ", "kind": "observed", "scale": "ugm3", "distance_km": 2.4,
           "measured_at": "2026-12-07T07:00:00Z", "station_key": "openaq:2161306"}
@@ -75,3 +77,12 @@ def test_missing_comparison_source():
 def test_naive_time_is_rejected():
     with pytest.raises(ValueError):
         explain([OPENAQ, {**AQICN_SAME, "measured_at": "2026-12-07T07:00:00"}])
+
+
+CASES = json.loads((RULES_PATH.parent / "source_comparison_cases.json").read_text("utf-8"))["cases"]
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["case_id"] for c in CASES])
+def test_shared_case_table(case):
+    """The backend runs the same table (SourceComparisonTest), so both give the same sentence."""
+    assert explain(case["sources"]) == case["expected"]

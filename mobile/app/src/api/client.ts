@@ -6,6 +6,7 @@ import type {
   Explanation,
   RouteConditions,
   RouteRequest,
+  SourceComparison,
   AlertEvent,
   RecommendationRequest,
   RecommendationResult,
@@ -71,6 +72,9 @@ export const getWeather = (lat: number, lon: number): Promise<Weather> =>
 
 export const explainAnomaly = (anomalyId: number): Promise<Explanation> =>
   USE_MOCK ? Promise.resolve(mock.mockExplanation(anomalyId)) : post('/explanations', { anomalyId });
+
+export const compareSources = (lat: number, lon: number): Promise<SourceComparison> =>
+  USE_MOCK ? Promise.resolve(mock.mockSourceComparison()) : get(`/sources/compare?lat=${lat}&lon=${lon}`);
 
 export const getRouteConditions = (req: RouteRequest): Promise<RouteConditions> =>
   USE_MOCK ? Promise.resolve(mock.mockRouteConditions(req)) : post('/route-conditions', req);

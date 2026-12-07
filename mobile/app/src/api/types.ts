@@ -127,6 +127,29 @@ export interface Explanation {
   generated_at: string;
 }
 
+// US4.3: GET /sources/compare
+export interface ComparedSource {
+  name: string;
+  kind: 'observed' | 'modelled';
+  scale: 'ugm3' | 'us_aqi' | 'vn_aqi';
+  value: number | null;
+  unit: string | null;
+  distanceKm: number | null;
+  measuredAt: string | null;
+  stationKey: string | null;
+  stationName: string | null;
+  gridKm: number | null;
+  attribution: string;
+  status: 'ok' | 'stale' | 'unavailable' | 'not_configured';
+}
+
+export interface SourceComparison {
+  sources: ComparedSource[];
+  causes: string[];
+  sentence: string;
+  note: string;
+}
+
 // US9.1 / US9.2: POST /route-conditions
 export interface RoutePlace {
   lat: number;

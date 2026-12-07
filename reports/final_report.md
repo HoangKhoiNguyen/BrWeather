@@ -31,7 +31,7 @@ Cột "Mã nguồn" là trạng thái code và kiểm thử tự động. Cột 
 | US2.3 Diễn biến 1/3/7 ngày | Must | Xong (giờ thiếu để trống) | | **[CHỜ]** |
 | US4.1 Mức tin cậy | Must | Xong (4 kiểm tra, lý do dễ hiểu) | ≥ 4/5 người hiểu đúng (T4.1-7) | **[CHỜ]** |
 | US4.2 Dự báo đã đúng đến đâu | Must | Xong (MAE 7 ngày, "chưa đủ dữ liệu") | Cần ≥ 3 ngày dự báo thật | **[CHỜ]** |
-| US4.3 Vì sao khác nguồn | Should | Một phần: câu giải thích và quy tắc so sánh có; chưa có API và thẻ trên app | | Chuyển sau MVP nếu không kịp |
+| US4.3 Vì sao khác nguồn | Should | Xong (API so sánh OpenAQ, aqicn, Open-Meteo; 12 ca Python và Java; thẻ trên app) | Cần `AQICN_TOKEN`; xác nhận thang của aqicn | **[CHỜ]** |
 | US3.1 Dự báo 24 giờ | Must | Xong (persistence, phát hành mỗi giờ, quy tắc trạm đủ dữ liệu) | | **[CHỜ]** |
 | US3.2 Dự báo sát hơn (học máy) | Should | Đã đánh giá: mô hình cây không đạt ≥ 10% ở mốc 6 giờ | Giữ baseline, ghi rõ | **Đóng theo tiêu chí: giữ baseline** |
 | US5.1 Bất thường PM2.5 | Must | Xong (chỉ dùng quá khứ, đánh dấu trên biểu đồ, danh sách 14 ngày) | ≥ 20 ca có người rà soát | **[CHỜ]** |
@@ -100,9 +100,9 @@ Tóm tắt `reports/ai_evaluation_report.md` (C-19):
 
 | Hạng mục | Kết quả | Bằng chứng |
 |---|---|---|
-| Kiểm thử tự động: Python | 360 kiểm thử đạt (ngày 07/12/2026) | `pytest` trong `data-pipeline/` |
+| Kiểm thử tự động: Python | 372 kiểm thử đạt (ngày 07/12/2026) | `pytest` trong `data-pipeline/` |
 | Kiểm thử tự động: Java | **[CHỜ]** `mvn test` đầy đủ | |
-| Kiểm thử tự động: app | 27 kiểm thử, 9 bộ đạt; kiểm tra kiểu TypeScript sạch | `npx jest`, `npx tsc --noEmit` |
+| Kiểm thử tự động: app | 29 kiểm thử, 10 bộ đạt; kiểm tra kiểu TypeScript sạch | `npx jest`, `npx tsc --noEmit` |
 | Pipeline: ≥ 95% lượt chạy thành công trong 7 ngày | **[CHỜ]** | `data_report runs --hours 168` |
 | Đo tải: p95 < 2 giây với 20 người | **[CHỜ]** | `docs/qa/c14-do-tai-api.md` |
 | Sao lưu và thử phục hồi | **[CHỜ]** | `docs/ops/c15-sao-luu-phuc-hoi.md` |
@@ -126,11 +126,10 @@ Xếp theo giá trị cho người dùng:
 
 1. **US7.2 Thông báo đẩy** (FCM). Hiện cảnh báo chỉ hiện khi mở app; cột `devices.push_token` đã có sẵn.
 2. **Thêm trạm, ưu tiên trạm chuẩn.** Xin quyền dữ liệu trạm quan trắc chính thức (`reports/openaq_permission_request_draft.md`). Xác minh giấy phép 4946812 và 4946813.
-3. **US4.3 So sánh nguồn.** Câu giải thích đã có; cần API gọi trực tiếp aqicn (không lưu) và thẻ trên app.
-4. **Dự báo:** đánh giá lại mô hình cây trên một mùa đông đầy đủ, với thời tiết dự báo theo đúng thời điểm phát hành thay cho ERA5.
-5. **US10.1 Điểm cháy** (NASA FIRMS) và **US10.2 Cảnh báo thiên tai chính thức**, khi có nguồn đạt tiêu chí.
-6. Lưu lời giải thích AI vào DB thay cho bộ nhớ đệm, để không gọi lại sau khi khởi động lại backend.
-7. HTTPS cố định có tên miền và giám sát (uptime, cảnh báo khi pipeline lỗi nhiều giờ).
+3. **Dự báo:** đánh giá lại mô hình cây trên một mùa đông đầy đủ, với thời tiết dự báo theo đúng thời điểm phát hành thay cho ERA5.
+4. **US10.1 Điểm cháy** (NASA FIRMS) và **US10.2 Cảnh báo thiên tai chính thức**, khi có nguồn đạt tiêu chí.
+5. Lưu lời giải thích AI vào DB thay cho bộ nhớ đệm, để không gọi lại sau khi khởi động lại backend.
+6. HTTPS cố định có tên miền và giám sát (uptime, cảnh báo khi pipeline lỗi nhiều giờ).
 
 ## 7. Bài học
 

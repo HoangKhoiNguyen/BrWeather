@@ -4,6 +4,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 import { getStations } from '../api/client';
 import type { StationSummary } from '../api/types';
 import { AdviceCard } from '../components/AdviceCard';
+import { SourceComparisonCard } from '../components/SourceComparisonCard';
 import { FadeIn, PressScale, Pulse, useCountUp } from '../components/anim';
 import { StationMap } from '../components/StationMap';
 import {
@@ -81,6 +82,12 @@ export default function OverviewScreen({
       {nearest ? (
         <FadeIn delay={120}>
           <Hero station={nearest} onPress={() => onOpen(nearest)} />
+        </FadeIn>
+      ) : null}
+
+      {nearest ? (
+        <FadeIn delay={180}>
+          <SourceComparisonCard />
         </FadeIn>
       ) : null}
 

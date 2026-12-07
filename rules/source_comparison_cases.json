@@ -1,0 +1,345 @@
+{
+  "version": "source-comparison-cases/1",
+  "note": "US4.3: bảng ca dùng chung cho bản tham chiếu Python (tests/test_source_comparison.py) và backend Java (SourceComparisonTest). Sinh từ bản Python ngày 07/12/2026; đổi câu mẫu thì sinh lại.",
+  "cases": [
+    {
+      "case_id": "C01",
+      "title": "Cùng trạm, cùng giờ, cùng thang",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "aqicn",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.6,
+          "measured_at": "2026-12-07T07:20:00Z",
+          "station_key": "openaq:2161306"
+        }
+      ],
+      "expected": {
+        "causes": [],
+        "sentence": "Hai nguồn đo cùng loại, cùng thang, gần cùng nơi và cùng lúc; chênh lệch nhỏ có thể do sai số của thiết bị đo."
+      }
+    },
+    {
+      "case_id": "C02",
+      "title": "Khác thang (aqicn trả AQI Mỹ)",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "aqicn",
+          "kind": "observed",
+          "scale": "us_aqi",
+          "distance_km": 2.6,
+          "measured_at": "2026-12-07T07:20:00Z",
+          "station_key": "openaq:2161306"
+        }
+      ],
+      "expected": {
+        "causes": [
+          "different_scale"
+        ],
+        "sentence": "Số liệu khác nhau chủ yếu vì hai nguồn dùng thang khác nhau (nồng độ PM2.5 tính bằng µg/m³ và chỉ số AQI theo thang của Mỹ), nên cùng một mức bụi sẽ ra hai con số khác nhau."
+      }
+    },
+    {
+      "case_id": "C03",
+      "title": "Dữ liệu mô hình lưới 45 km",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "Open-Meteo",
+          "kind": "modelled",
+          "scale": "ugm3",
+          "distance_km": null,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": null,
+          "grid_km": 45
+        }
+      ],
+      "expected": {
+        "causes": [
+          "coarse_grid"
+        ],
+        "sentence": "Số liệu khác nhau chủ yếu vì Open-Meteo là dữ liệu mô hình tính trên ô lưới rộng khoảng 45 km, chỉ cho mức chung của cả vùng chứ không đo tại một điểm."
+      }
+    },
+    {
+      "case_id": "C04",
+      "title": "Khác trạm và khác giờ",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "aqicn",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 6.1,
+          "measured_at": "2026-12-07T09:00:00Z",
+          "station_key": "aqicn:8641"
+        }
+      ],
+      "expected": {
+        "causes": [
+          "different_station",
+          "different_time"
+        ],
+        "sentence": "Số liệu khác nhau chủ yếu vì hai nguồn lấy số từ hai trạm khác nhau, cách điểm bạn chọn 2,4 km và 6,1 km, và hai số được đo vào hai thời điểm cách nhau khoảng 2 giờ."
+      }
+    },
+    {
+      "case_id": "C05",
+      "title": "Ba nguồn: giữ 2 nguyên nhân ưu tiên cao nhất",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "aqicn",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 6.1,
+          "measured_at": "2026-12-07T09:00:00Z",
+          "station_key": "aqicn:8641"
+        },
+        {
+          "name": "Open-Meteo",
+          "kind": "modelled",
+          "scale": "ugm3",
+          "distance_km": null,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": null,
+          "grid_km": 45
+        }
+      ],
+      "expected": {
+        "causes": [
+          "coarse_grid",
+          "different_station",
+          "different_time"
+        ],
+        "sentence": "Số liệu khác nhau chủ yếu vì Open-Meteo là dữ liệu mô hình tính trên ô lưới rộng khoảng 45 km, chỉ cho mức chung của cả vùng chứ không đo tại một điểm, và hai nguồn lấy số từ hai trạm khác nhau, cách điểm bạn chọn 2,4 km và 6,1 km."
+      }
+    },
+    {
+      "case_id": "C06",
+      "title": "Chênh 59 phút không phải nguyên nhân",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "aqicn",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.6,
+          "measured_at": "2026-12-07T07:59:00Z",
+          "station_key": "openaq:2161306"
+        }
+      ],
+      "expected": {
+        "causes": [],
+        "sentence": "Hai nguồn đo cùng loại, cùng thang, gần cùng nơi và cùng lúc; chênh lệch nhỏ có thể do sai số của thiết bị đo."
+      }
+    },
+    {
+      "case_id": "C07",
+      "title": "Chênh 75 phút ghi bằng phút",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "aqicn",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.6,
+          "measured_at": "2026-12-07T08:15:00Z",
+          "station_key": "openaq:2161306"
+        }
+      ],
+      "expected": {
+        "causes": [
+          "different_time"
+        ],
+        "sentence": "Số liệu khác nhau chủ yếu vì hai số được đo vào hai thời điểm cách nhau khoảng 75 phút."
+      }
+    },
+    {
+      "case_id": "C08",
+      "title": "Trường chưa biết không sinh nguyên nhân",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "aqicn",
+          "kind": "observed",
+          "scale": null,
+          "distance_km": null,
+          "measured_at": null,
+          "station_key": "aqicn:1"
+        }
+      ],
+      "expected": {
+        "causes": [],
+        "sentence": "Hai nguồn đo cùng loại, cùng thang, gần cùng nơi và cùng lúc; chênh lệch nhỏ có thể do sai số của thiết bị đo."
+      }
+    },
+    {
+      "case_id": "C09",
+      "title": "Chỉ có một nguồn",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        }
+      ],
+      "expected": {
+        "causes": [],
+        "sentence": "Chưa đủ thông tin về nguồn so sánh để giải thích chênh lệch."
+      }
+    },
+    {
+      "case_id": "C10",
+      "title": "Nguồn so sánh thiếu loại",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "aqicn"
+        }
+      ],
+      "expected": {
+        "causes": [],
+        "sentence": "Chưa đủ thông tin về nguồn so sánh để giải thích chênh lệch."
+      }
+    },
+    {
+      "case_id": "C11",
+      "title": "Ba nguồn như khi chạy thật: AQI Mỹ và mô hình",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "aqicn",
+          "kind": "observed",
+          "scale": "us_aqi",
+          "distance_km": 3.25,
+          "measured_at": "2026-12-07T08:00:00Z",
+          "station_key": "aqicn:1583"
+        },
+        {
+          "name": "Open-Meteo",
+          "kind": "modelled",
+          "scale": "ugm3",
+          "distance_km": null,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": null,
+          "grid_km": 45
+        }
+      ],
+      "expected": {
+        "causes": [
+          "different_scale",
+          "coarse_grid",
+          "different_station",
+          "different_time"
+        ],
+        "sentence": "Số liệu khác nhau chủ yếu vì hai nguồn dùng thang khác nhau (nồng độ PM2.5 tính bằng µg/m³ và chỉ số AQI theo thang của Mỹ), nên cùng một mức bụi sẽ ra hai con số khác nhau, và Open-Meteo là dữ liệu mô hình tính trên ô lưới rộng khoảng 45 km, chỉ cho mức chung của cả vùng chứ không đo tại một điểm."
+      }
+    },
+    {
+      "case_id": "C12",
+      "title": "Lưới không rõ kích thước",
+      "sources": [
+        {
+          "name": "OpenAQ",
+          "kind": "observed",
+          "scale": "ugm3",
+          "distance_km": 2.4,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": "openaq:2161306"
+        },
+        {
+          "name": "Open-Meteo",
+          "kind": "modelled",
+          "scale": "ugm3",
+          "distance_km": null,
+          "measured_at": "2026-12-07T07:00:00Z",
+          "station_key": null,
+          "grid_km": null
+        }
+      ],
+      "expected": {
+        "causes": [
+          "coarse_grid"
+        ],
+        "sentence": "Số liệu khác nhau chủ yếu vì Open-Meteo là dữ liệu mô hình tính trên ô lưới rộng khoảng vài chục km, chỉ cho mức chung của cả vùng chứ không đo tại một điểm."
+      }
+    }
+  ]
+}
