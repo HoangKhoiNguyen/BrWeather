@@ -6,7 +6,7 @@
 | Open-Meteo Weather | Thời tiết hiện tại, theo giờ, 7 ngày; lịch sử để huấn luyện | Không | Có, ghi nguồn (CC BY 4.0) | Phi thương mại, dưới 10.000 lượt/ngày |
 | Open-Meteo Air Quality | PM2.5 từ mô hình (nền, dự phòng) | Không | Có, ghi nguồn | Độ phân giải toàn cầu khoảng 45 km: không dùng để nói khác biệt giữa các phố |
 | aqicn (WAQI) | Đối chiếu, hiển thị trực tiếp | Có (token) | **Không**: điều khoản cấm phân phối lại dưới dạng cache/lưu trữ | Bắt buộc ghi nguồn World Air Quality Index Project và cơ quan gốc |
-| NASA FIRMS | Lớp điểm cháy (F10, Could) | Có (MAP_KEY) | Có | Chỉ đăng ký khi làm F10 |
+| NASA FIRMS (VIIRS NOAA-20/21 NRT) | Lớp điểm cháy vệ tinh 375m (F10, Could) | `MAP_KEY` cho Area API (hoặc CSV vùng ĐNÁ mở) | Có, ghi nguồn NASA FIRMS/LANCE/ESDIS (CC0) | 5.000 giao dịch/10 phút mỗi `MAP_KEY`; dùng bối cảnh, không gán nguyên nhân bụi (SP-02) |
 
 ## Trạm OpenAQ quanh Hà Nội (kiểm tra 31/10/2026, bán kính 25 km)
 
