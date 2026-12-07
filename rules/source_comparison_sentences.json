@@ -1,0 +1,43 @@
+{
+  "version": "source-comparison/1",
+  "status": "DRAFT - chờ nhóm duyệt (T4.3-2)",
+  "note": "US4.3: câu giải thích vì sao số liệu của app khác nguồn khác. Backend (T4.3-3) xác định các nguyên nhân từ thuộc tính của từng nguồn, rồi ghép một câu theo thứ tự priority. Bản tham chiếu: data-pipeline/src/brweather_data/source_comparison.py. Tài liệu: docs/source-comparison.md.",
+  "thresholds": {
+    "different_station_km": 1.0,
+    "different_time_minutes": 60
+  },
+  "scale_names": {
+    "ugm3": "nồng độ PM2.5 tính bằng µg/m³",
+    "us_aqi": "chỉ số AQI theo thang của Mỹ",
+    "vn_aqi": "chỉ số VN_AQI"
+  },
+  "kind_names": {
+    "observed": "số đo tại trạm",
+    "modelled": "dữ liệu mô hình"
+  },
+  "causes": [
+    {
+      "id": "different_scale", "priority": 1,
+      "phrase": "hai nguồn dùng thang khác nhau ({scales}), nên cùng một mức bụi sẽ ra hai con số khác nhau",
+      "when": "Hai nguồn khác `scale`."
+    },
+    {
+      "id": "coarse_grid", "priority": 2,
+      "phrase": "{modelled_source} là dữ liệu mô hình tính trên ô lưới rộng khoảng {grid_km} km, chỉ cho mức chung của cả vùng chứ không đo tại một điểm",
+      "when": "Có nguồn `kind = modelled`."
+    },
+    {
+      "id": "different_station", "priority": 3,
+      "phrase": "hai nguồn lấy số từ hai trạm khác nhau, cách điểm bạn chọn {distances}",
+      "when": "Cả hai là số đo tại trạm, và khác `station_key` hoặc khoảng cách chênh nhau từ 1 km."
+    },
+    {
+      "id": "different_time", "priority": 4,
+      "phrase": "hai số được đo vào hai thời điểm cách nhau khoảng {gap}",
+      "when": "Thời điểm đo chênh nhau từ 60 phút."
+    }
+  ],
+  "sentence": "Số liệu khác nhau chủ yếu vì {causes}.",
+  "no_cause": "Hai nguồn đo cùng loại, cùng thang, gần cùng nơi và cùng lúc; chênh lệch nhỏ có thể do sai số của thiết bị đo.",
+  "missing": "Chưa đủ thông tin về nguồn so sánh để giải thích chênh lệch."
+}

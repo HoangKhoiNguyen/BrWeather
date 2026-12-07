@@ -1,0 +1,84 @@
+{
+  "version": "explanation-templates/1",
+  "note": "US6.1: văn bản mẫu dự phòng (T6.1-3), luật kiểm tra đầu ra (T6.1-5) và lời nhắc cho LLM. Bản tham chiếu: data-pipeline/src/brweather_data/explanations.py. Backend (T6.1-4) đọc đúng file này. Tài liệu: docs/explanations.md.",
+  "fallback_label": "Văn bản mẫu",
+  "template_model": "template-v1",
+  "defaults": {"radius_km": 10, "window_hours": 72},
+  "sentences": {"min": 3, "max": 4},
+  "banned_terms": [
+    "giao thông", "xe cộ", "phương tiện", "đốt", "rơm", "rác", "nhà máy", "công nghiệp", "công trình",
+    "xây dựng", "khói", "cháy", "nấu", "bếp", "thời tiết", "gió mùa", "nghịch nhiệt", "mưa", "gió",
+    "chẩn đoán", "điều trị", "thuốc", "bệnh", "tử vong",
+    "chắc chắn", "khẳng định", "đảm bảo", "bảo đảm",
+    "gấp đôi", "gấp ba", "gấp bốn", "gấp mười", "một nửa", "phần trăm", "%"
+  ],
+  "opening": {
+    "up": "Tại trạm {station}, PM2.5 tăng bất thường lên {peak} µg/m³ {when}, cao hơn trung vị {window_hours} giờ trước đó là {baseline} µg/m³.",
+    "down": "Tại trạm {station}, PM2.5 giảm bất thường xuống {peak} µg/m³ {when}, thấp hơn trung vị {window_hours} giờ trước đó là {baseline} µg/m³.",
+    "up_no_baseline": "Tại trạm {station}, PM2.5 tăng bất thường lên {peak} µg/m³ {when}, nhưng không có đủ số liệu trước đó để nêu mức nền.",
+    "down_no_baseline": "Tại trạm {station}, PM2.5 giảm bất thường xuống {peak} µg/m³ {when}, nhưng không có đủ số liệu trước đó để nêu mức nền.",
+    "no_values": "Tại trạm {station}, hệ thống ghi nhận PM2.5 biến động bất thường {when}, nhưng không có đủ số liệu để nêu mức cụ thể."
+  },
+  "when": {
+    "single": "lúc {start_hour} giờ ngày {start_date}",
+    "range": "trong {duration} giờ liền từ {start_hour} giờ ngày {start_date}"
+  },
+  "reasons": {
+    "neighbour_confirms": [
+      "Có {confirming_count} trên {neighbour_count} trạm lân cận trong bán kính {radius_km} km cũng ghi nhận thay đổi cùng chiều trong thời gian này.",
+      "Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này.",
+      "Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+    ],
+    "no_neighbour": [
+      "Không có trạm nào khác trong bán kính {radius_km} km có số đo trong thời gian này để đối chiếu.",
+      "Vì vậy hệ thống chưa phân biệt được đây là biến động thật hay lỗi của trạm đo, nên xếp vào nhóm cần kiểm tra.",
+      "Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+    ],
+    "neighbours_disagree": [
+      "Các trạm lân cận trong bán kính {radius_km} km không ghi nhận thay đổi tương tự.",
+      "Thay đổi lại kéo dài nhiều giờ nên chưa kết luận được là lỗi đo hay biến động cục bộ gần trạm, vì vậy được xếp vào nhóm cần kiểm tra.",
+      "Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+    ],
+    "flagged_values": [
+      "Trong thời gian này trạm có giá trị nằm ngoài khoảng đo hợp lệ.",
+      "Vì vậy nhiều khả năng biến động đến từ lỗi đo của thiết bị, không phản ánh không khí thực tế.",
+      "Nên tham khảo số liệu ở trạm lân cận trong lúc chờ trạm này trở lại bình thường."
+    ],
+    "flatline": [
+      "Trạm báo cùng một giá trị trong {identical_hours} giờ liên tiếp, dấu hiệu thường gặp khi cảm biến bị kẹt.",
+      "Vì vậy nhiều khả năng đây là lỗi đo, không phản ánh không khí thực tế.",
+      "Nên tham khảo số liệu ở trạm lân cận trong lúc chờ trạm này trở lại bình thường."
+    ],
+    "after_signal_gap": [
+      "Trạm mất tín hiệu {gap_hours} giờ ngay trước đó, và các trạm lân cận không có thay đổi tương tự.",
+      "Số đo ngay sau khi mất tín hiệu thường kém tin cậy, nên nhiều khả năng đây là lỗi đo.",
+      "Nên tham khảo số liệu ở trạm lân cận trong lúc chờ trạm này ổn định trở lại."
+    ],
+    "isolated_spike": [
+      "Giá trị chỉ thay đổi đột ngột trong một giờ rồi trở lại gần mức cũ ngay, trong khi các trạm lân cận không thay đổi.",
+      "Kiểu thay đổi đơn lẻ này thường do lỗi đo hơn là thay đổi thật của không khí.",
+      "Nên tham khảo số liệu ở trạm lân cận để đối chiếu."
+    ]
+  },
+  "category_by_reason": {
+    "neighbour_confirms": "environment",
+    "no_neighbour": "needs_review",
+    "neighbours_disagree": "needs_review",
+    "flagged_values": "data",
+    "flatline": "data",
+    "after_signal_gap": "data",
+    "isolated_spike": "data"
+  },
+  "prompt": {
+    "system": "Bạn viết lời giải thích ngắn bằng tiếng Việt cho người dân Hà Nội về một bất thường PM2.5 tại một trạm đo. Chỉ dùng thông tin trong JSON đầu vào. Viết đúng 3 hoặc 4 câu, giọng bình thường, dễ hiểu. Mọi con số phải lấy nguyên từ đầu vào, viết bằng chữ số, dùng dấu phẩy cho phần thập phân, giờ theo giờ Việt Nam đã cho sẵn. Không tự tính thêm con số mới (không tỉ lệ, không phần trăm, không 'gấp đôi'). Không nêu hay đoán nguồn gây ô nhiễm (giao thông, đốt rơm, nhà máy, công trình, thời tiết...). Không đưa lời khuyên y tế. Nếu đầu vào thiếu số liệu thì nói rõ là thiếu, không suy diễn. Phân loại: 'data' là có thể do lỗi đo, 'environment' là biến động thật, 'needs_review' là cần kiểm tra; giải thích lý do phân loại dựa trên trường 'reason'. Chỉ trả về đoạn văn, không tiêu đề, không gạch đầu dòng.",
+    "reason_hints": {
+      "neighbour_confirms": "Có trạm lân cận thay đổi cùng chiều trong cùng thời gian.",
+      "no_neighbour": "Không có trạm lân cận nào có số đo để đối chiếu.",
+      "neighbours_disagree": "Trạm lân cận không thay đổi, nhưng thay đổi kéo dài nhiều giờ.",
+      "flagged_values": "Trạm có giá trị ngoài khoảng đo hợp lệ trong lúc xảy ra.",
+      "flatline": "Trạm báo cùng một giá trị nhiều giờ liền.",
+      "after_signal_gap": "Trạm vừa mất tín hiệu nhiều giờ trước đó.",
+      "isolated_spike": "Giá trị thay đổi trong một giờ rồi trở lại ngay."
+    }
+  }
+}

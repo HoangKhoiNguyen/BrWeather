@@ -41,6 +41,33 @@ Mốc trong ngoặc: ">" là lớn hơn hẳn, "≥" là từ mốc đó trở l
 - **WHO 2021:** ngưỡng hướng dẫn PM2.5 là 15 µg/m³ (24 giờ) và 5 µg/m³ (năm). Mức này thấp hơn nhiều so với PM2.5 thường gặp ở Hà Nội, nên nếu dùng làm ngưỡng khuyến cáo thì gần như ngày nào app cũng cảnh báo. Vì vậy chỉ ghi để tham chiếu.
 - **WHO, chỉ số UV:** cần che nắng khi UV từ 3 trở lên. Từ 8 trở lên nên tránh ra ngoài giữa trưa và tìm bóng râm.
 
+## Khuyến cáo cho nhóm nhạy cảm (US6.3, T6.3-1)
+
+**Trạng thái: bản nháp chờ nhóm duyệt.** Claude soạn ngày 07/12/2026 cho kiennt.
+
+- Quy tắc: `rules/recommendation_rules_sensitive.json`. Ca kiểm thử: `rules/recommendation_sensitive_cases.json` (12 ca), chạy bằng `data-pipeline/tests/test_recommendations_sensitive.py`.
+- Người dùng chọn một nhóm trong cài đặt: người cao tuổi (`elderly`), trẻ nhỏ (`child`), người có bệnh hô hấp hoặc tim mạch (`cardio_respiratory`). Lựa chọn được lưu trên máy; app chỉ gửi mã nhóm khi xin khuyến cáo, không gửi hay lưu thông tin sức khỏe nào khác.
+- Khi có nhóm, backend ghép thêm các quy tắc dưới đây vào bộ chung (bản tham chiếu: `evaluate(inputs, profile=...)`). Các quy tắc nằm chung `group` với quy tắc chung, nên mỗi nhóm vẫn chỉ hiện khuyến cáo nặng nhất. Khi bằng mức nặng, quy tắc chung được giữ. Ba nhóm hiện dùng chung một bộ ngưỡng và nội dung.
+
+| Mã | Điều kiện | Khuyến cáo | Căn cứ |
+|---|---|---|---|
+| SENS_PM_MASK | PM2.5 > 25 µg/m³ | Đeo khẩu trang đạt chuẩn khi ra ngoài, kể cả khi chỉ ra ngoài một lúc | Mức VN_AQI "Trung bình" (PM2.5 từ 25): người nhạy cảm có thể chịu tác động; Bộ Y tế khuyên đeo khẩu trang đạt chuẩn |
+| SENS_PM_LIMIT_OUTDOOR | PM2.5 > 50 | Giảm thời gian ở ngoài trời, tránh vận động gắng sức, để ý sức khỏe nếu có triệu chứng bất thường | Mức "Kém" (PM2.5 từ 50): người nhạy cảm gặp vấn đề sức khỏe; Bộ Y tế: người nhạy cảm giảm thời gian ngoài trời, theo dõi sức khỏe |
+| SENS_PM_STAY_INDOOR | PM2.5 > 80 | Nên ở trong nhà, chuyển hoạt động vào trong nhà; có triệu chứng thì đến cơ sở y tế | Mức "Xấu" (PM2.5 từ 80); Bộ Y tế: người nhạy cảm thực hiện các hoạt động trong nhà |
+
+Cách làm: mỗi ngưỡng hạ xuống **một bậc** điểm gãy PM2.5 của VN_AQI (25 / 50 / 80 thay cho 50 / 80 / 150). Từ 150 trở lên, khuyến cáo chung đã đủ mạnh (hạn chế tối đa, tránh ra ngoài) nên được giữ.
+
+Kết quả so với bản chung:
+
+| PM2.5 | Bản chung | Nhóm nhạy cảm |
+|---|---|---|
+| 40 | Không có | Khẩu trang |
+| 60 | Khẩu trang | Khẩu trang + giảm thời gian ngoài trời |
+| 90 | Khẩu trang + hạn chế ra ngoài | Khẩu trang + ở trong nhà |
+| 160 | Khẩu trang + hạn chế tối đa | Khẩu trang (bản nhạy cảm) + hạn chế tối đa |
+
+Cần xác nhận trước khi chốt: bảng ý nghĩa các mức VN_AQI trong bản PDF QĐ 1459, và văn bản gốc khuyến cáo cho nhóm nhạy cảm của Bộ Y tế (hiện mới tra qua báo chí).
+
 ## Điểm cần nhóm quyết định
 
 1. Mốc khẩu trang 50 µg/m³ hay 45 µg/m³ (giới hạn 24 giờ mới của QCVN từ 2026)? Lưu ý: QCVN là giới hạn trung bình 24 giờ, còn app so với giá trị theo giờ.
@@ -55,3 +82,5 @@ Mốc trong ngoặc: ">" là lớn hơn hẳn, "≥" là từ mốc đó trở l
 - QĐ 1459/QĐ-TCMT: https://vea.mae.gov.vn/Data/files/QD%201459%20TCMT%20ngay%2012_11_2019%20AQI%281%29.pdf
 - WHO AQG 2021 (Santé publique France): https://www.santepubliquefrance.fr/en/les-actualites/air-pollution-who-revises-its-guideline-values-major-air-pollutants
 - WHO, UV index: https://www.who.int/news-room/q-a-detail/radiation-the-ultraviolet-(uv)-index
+- Ý nghĩa các mức VN_AQI với người nhạy cảm (VTC News): https://vtcnews.vn/chi-so-o-nhiem-khong-khi-o-muc-bao-nhieu-la-an-toan-cho-suc-khoe-ar860790.html
+- Khuyến cáo cho nhóm nhạy cảm của Cục Phòng bệnh (VnEconomy): https://vneconomy.vn/bo-y-te-khuyen-cao-cach-phong-chong-anh-huong-o-nhiem-khong-khi.htm

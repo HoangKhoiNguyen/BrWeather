@@ -1,0 +1,1179 @@
+{
+ "note": "T6.1-6: 30 ca kiểm thử lời giải thích bất thường (US6.1). Mỗi ca có input theo rules/explanation_input.schema.json, expected_template là văn bản mẫu dự phòng (T6.1-3) mà backend phải sinh giống hệt, và llm_samples là các câu trả lời mẫu của LLM: 'pass' phải qua bước kiểm tra (T6.1-5), 'block' phải bị chặn với lý do blocked_by. Khi có LLM thật (T6.1-4): chạy 30 input qua POST /explanations, lưu {case_id, text} mỗi dòng vào outputs.jsonl, rồi chạy python -m brweather_data.explanations outputs.jsonl để có kết quả 30/30.",
+ "cases": [
+  {
+   "case_id": "E01",
+   "title": "Tăng, lân cận xác nhận, 3 giờ",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1001,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T09:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 3,
+    "peak_value": 92.4,
+    "baseline_value": 38.1,
+    "change_value": 54.3,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 2,
+    "confirming_count": 2,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 92,4 µg/m³ từ 14 giờ ngày 07/12 và kéo dài 3 giờ. Mức nền 72 giờ trước đó là 38,1 µg/m³. Cả 2 trạm lân cận trong bán kính 10 km cũng tăng cùng lúc, nên nhiều khả năng đây là biến động thật của không khí khu vực.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 92,4 µg/m³ lúc 14 giờ, cao hơn mức nền 38,1 µg/m³. Hai trạm lân cận cũng tăng. Nguyên nhân có thể do giao thông giờ cao điểm.",
+     "expect": "block",
+     "blocked_by": "banned_term:giao thông"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 92,4 µg/m³ trong 3 giờ liền từ 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 38,1 µg/m³. Có 2 trên 2 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E02",
+   "title": "Giảm, lân cận xác nhận",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1002,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "down",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T08:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 2,
+    "peak_value": 8.2,
+    "baseline_value": 41.0,
+    "change_value": -32.8,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 3,
+    "confirming_count": 1,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 giảm xuống 8,2 µg/m³ trong 2 giờ từ 14 giờ ngày 07/12, thấp hơn mức nền 41 µg/m³. 1 trên 3 trạm lân cận cũng giảm cùng lúc. Vì vậy đây nhiều khả năng là biến động thật của không khí.",
+     "expect": "pass"
+    },
+    {
+     "text": "PM2.5 tại Hoàn Kiếm giảm 80% xuống 8,2 µg/m³. Trạm lân cận cũng giảm. Đây là biến động thật.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:80"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 giảm bất thường xuống 8,2 µg/m³ trong 2 giờ liền từ 14 giờ ngày 07/12, thấp hơn trung vị 72 giờ trước đó là 41 µg/m³. Có 1 trên 3 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E03",
+   "title": "Không có lân cận",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1003,
+    "station": {
+     "id": 6123215,
+     "name": "Dragon"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 75.0,
+    "baseline_value": 30.5,
+    "change_value": null,
+    "category": "needs_review",
+    "reason": "no_neighbour",
+    "neighbour_count": 0,
+    "confirming_count": null,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Dragon, PM2.5 tăng lên 75 µg/m³ lúc 14 giờ ngày 07/12, trong khi mức nền là 30,5 µg/m³. Không có trạm nào trong bán kính 10 km để đối chiếu. Vì vậy chưa thể biết đây là biến động thật hay lỗi đo.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Dragon, PM2.5 tăng gấp đôi lên 75 µg/m³. Không có trạm để đối chiếu. Cần kiểm tra thêm.",
+     "expect": "block",
+     "blocked_by": "banned_term:gấp đôi"
+    }
+   ],
+   "expected_template": "Tại trạm Dragon, PM2.5 tăng bất thường lên 75 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 30,5 µg/m³. Không có trạm nào khác trong bán kính 10 km có số đo trong thời gian này để đối chiếu. Vì vậy hệ thống chưa phân biệt được đây là biến động thật hay lỗi của trạm đo, nên xếp vào nhóm cần kiểm tra. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E04",
+   "title": "Lân cận không đổi, kéo dài 6 giờ",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1004,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T12:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 6,
+    "peak_value": 120.6,
+    "baseline_value": 45.2,
+    "change_value": 75.4,
+    "category": "needs_review",
+    "reason": "neighbours_disagree",
+    "neighbour_count": 2,
+    "confirming_count": 0,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 120,6 µg/m³ trong 6 giờ liền từ 14 giờ ngày 07/12, cao hơn mức nền 45,2 µg/m³ khoảng 75,4 µg/m³. Hai trạm lân cận không thay đổi tương tự. Vì vậy chưa kết luận được là lỗi đo hay biến động cục bộ, cần kiểm tra thêm.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 120,6 µg/m³ lúc 8 giờ ngày 07/12. Lân cận không đổi. Cần kiểm tra.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:8"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 120,6 µg/m³ trong 6 giờ liền từ 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 45,2 µg/m³. Các trạm lân cận trong bán kính 10 km không ghi nhận thay đổi tương tự. Thay đổi lại kéo dài nhiều giờ nên chưa kết luận được là lỗi đo hay biến động cục bộ gần trạm, vì vậy được xếp vào nhóm cần kiểm tra. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E05",
+   "title": "Giá trị ngoài khoảng hợp lệ",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1005,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 999.0,
+    "baseline_value": 35.0,
+    "change_value": null,
+    "category": "data",
+    "reason": "flagged_values",
+    "neighbour_count": null,
+    "confirming_count": null,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "low"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 báo 999 µg/m³ lúc 14 giờ ngày 07/12. Giá trị này nằm ngoài khoảng đo hợp lệ của thiết bị. Vì vậy nhiều khả năng đây là lỗi đo.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 báo 999 µg/m³. Đây chắc chắn là lỗi cảm biến. Bỏ qua số liệu này.",
+     "expect": "block",
+     "blocked_by": "banned_term:chắc chắn"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 999 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 35 µg/m³. Trong thời gian này trạm có giá trị nằm ngoài khoảng đo hợp lệ. Vì vậy nhiều khả năng biến động đến từ lỗi đo của thiết bị, không phản ánh không khí thực tế. Nên tham khảo số liệu ở trạm lân cận trong lúc chờ trạm này trở lại bình thường."
+  },
+  {
+   "case_id": "E06",
+   "title": "Cảm biến kẹt",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1006,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T14:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 8,
+    "peak_value": 55.0,
+    "baseline_value": 32.0,
+    "change_value": null,
+    "category": "data",
+    "reason": "flatline",
+    "neighbour_count": null,
+    "confirming_count": null,
+    "identical_hours": 8,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "low"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 đứng ở 55 µg/m³ trong 8 giờ liền từ 14 giờ ngày 07/12. Giá trị không đổi suốt 8 giờ là dấu hiệu cảm biến bị kẹt. Vì vậy nhiều khả năng đây là lỗi đo.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 đứng ở 55 µg/m³ trong 15 giờ. Đây là dấu hiệu cảm biến kẹt. Nên xem trạm khác.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:15"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 55 µg/m³ trong 8 giờ liền từ 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 32 µg/m³. Trạm báo cùng một giá trị trong 8 giờ liên tiếp, dấu hiệu thường gặp khi cảm biến bị kẹt. Vì vậy nhiều khả năng đây là lỗi đo, không phản ánh không khí thực tế. Nên tham khảo số liệu ở trạm lân cận trong lúc chờ trạm này trở lại bình thường."
+  },
+  {
+   "case_id": "E07",
+   "title": "Sau khi mất tín hiệu",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1007,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 88.0,
+    "baseline_value": 40.0,
+    "change_value": null,
+    "category": "data",
+    "reason": "after_signal_gap",
+    "neighbour_count": 1,
+    "confirming_count": 0,
+    "identical_hours": null,
+    "gap_before_hours": 5,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "low"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 88 µg/m³ lúc 14 giờ ngày 07/12, ngay sau khi trạm mất tín hiệu 5 giờ. Trạm lân cận không thay đổi tương tự. Vì vậy nhiều khả năng đây là lỗi đo.",
+     "expect": "pass"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 88 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 40 µg/m³. Trạm mất tín hiệu 5 giờ ngay trước đó, và các trạm lân cận không có thay đổi tương tự. Số đo ngay sau khi mất tín hiệu thường kém tin cậy, nên nhiều khả năng đây là lỗi đo. Nên tham khảo số liệu ở trạm lân cận trong lúc chờ trạm này ổn định trở lại."
+  },
+  {
+   "case_id": "E08",
+   "title": "Nhảy vọt 1 giờ",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1008,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 150.3,
+    "baseline_value": 42.0,
+    "change_value": null,
+    "category": "data",
+    "reason": "isolated_spike",
+    "neighbour_count": 2,
+    "confirming_count": 0,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "low"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 vọt lên 150,3 µg/m³ trong 1 giờ lúc 14 giờ ngày 07/12 rồi trở lại gần 42 µg/m³. Các trạm lân cận không thay đổi. Kiểu thay đổi đơn lẻ này thường do lỗi đo.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 vọt lên 150,3 µg/m³ lúc 14 giờ. Các trạm lân cận không thay đổi.",
+     "expect": "block",
+     "blocked_by": "sentence_count:2"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 150,3 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 42 µg/m³. Giá trị chỉ thay đổi đột ngột trong một giờ rồi trở lại gần mức cũ ngay, trong khi các trạm lân cận không thay đổi. Kiểu thay đổi đơn lẻ này thường do lỗi đo hơn là thay đổi thật của không khí. Nên tham khảo số liệu ở trạm lân cận để đối chiếu."
+  },
+  {
+   "case_id": "E09",
+   "title": "Thiếu mức nền",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1009,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 64.7,
+    "baseline_value": null,
+    "change_value": null,
+    "category": "needs_review",
+    "reason": "no_neighbour",
+    "neighbour_count": 0,
+    "confirming_count": null,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 64,7 µg/m³ lúc 14 giờ ngày 07/12. Không có đủ số liệu trước đó để biết mức nền. Cũng không có trạm lân cận để đối chiếu, nên cần kiểm tra thêm.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 64,7 µg/m³, cao hơn mức nền 30 µg/m³. Không có trạm lân cận. Cần kiểm tra.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:30"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 64,7 µg/m³ lúc 14 giờ ngày 07/12, nhưng không có đủ số liệu trước đó để nêu mức nền. Không có trạm nào khác trong bán kính 10 km có số đo trong thời gian này để đối chiếu. Vì vậy hệ thống chưa phân biệt được đây là biến động thật hay lỗi của trạm đo, nên xếp vào nhóm cần kiểm tra. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E10",
+   "title": "Thiếu cả giá trị đỉnh",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1010,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": null,
+    "baseline_value": null,
+    "change_value": null,
+    "category": "needs_review",
+    "reason": "no_neighbour",
+    "neighbour_count": 0,
+    "confirming_count": null,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, hệ thống ghi nhận PM2.5 biến động bất thường lúc 14 giờ ngày 07/12. Không có đủ số liệu để nêu mức cụ thể. Không có trạm lân cận để đối chiếu, nên cần kiểm tra thêm.",
+     "expect": "pass"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, hệ thống ghi nhận PM2.5 biến động bất thường lúc 14 giờ ngày 07/12, nhưng không có đủ số liệu để nêu mức cụ thể. Không có trạm nào khác trong bán kính 10 km có số đo trong thời gian này để đối chiếu. Vì vậy hệ thống chưa phân biệt được đây là biến động thật hay lỗi của trạm đo, nên xếp vào nhóm cần kiểm tra. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E11",
+   "title": "Qua nửa đêm giờ Việt Nam (17:00 UTC = 0 giờ hôm sau)",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1011,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T17:00:00Z",
+    "end_time": "2026-12-07T20:00:00Z",
+    "peak_time": "2026-12-07T17:00:00Z",
+    "duration_hours": 4,
+    "peak_value": 110.0,
+    "baseline_value": 60.0,
+    "change_value": 50.0,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 2,
+    "confirming_count": 2,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 110 µg/m³ trong 4 giờ từ 0 giờ ngày 08/12, cao hơn mức nền 60 µg/m³. Cả 2 trạm lân cận cũng tăng. Vì vậy nhiều khả năng đây là biến động thật.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 110 µg/m³ từ 17 giờ ngày 07/12. Cả 2 trạm lân cận cũng tăng. Đây nhiều khả năng là biến động thật.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:17"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 110 µg/m³ trong 4 giờ liền từ 0 giờ ngày 08/12, cao hơn trung vị 72 giờ trước đó là 60 µg/m³. Có 2 trên 2 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E12",
+   "title": "Số thập phân phải đúng tới 1 chữ số",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1012,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 48.25,
+    "baseline_value": 20.4,
+    "change_value": null,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 1,
+    "confirming_count": 1,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 48,3 µg/m³ lúc 14 giờ ngày 07/12, cao hơn mức nền 20,4 µg/m³. Trạm lân cận duy nhất cũng tăng. Vì vậy nhiều khả năng đây là biến động thật.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 48 µg/m³ lúc 14 giờ ngày 07/12, cao hơn mức nền khoảng 20 µg/m³. Trạm lân cận cũng tăng. Đây nhiều khả năng là biến động thật.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 48,9 µg/m³ lúc 14 giờ ngày 07/12. Trạm lân cận cũng tăng. Đây nhiều khả năng là biến động thật.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:48,9"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 48,2 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 20,4 µg/m³. Có 1 trên 1 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E13",
+   "title": "Không được tự tính chênh lệch khi đầu vào không có change_value",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1013,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 90.0,
+    "baseline_value": 40.0,
+    "change_value": null,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 2,
+    "confirming_count": 1,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 90 µg/m³ lúc 14 giờ ngày 07/12, cao hơn mức nền 40 µg/m³ tới 50 µg/m³. Một trạm lân cận cũng tăng. Vì vậy đây nhiều khả năng là biến động thật.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:50"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 90 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 40 µg/m³. Có 1 trên 2 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E14",
+   "title": "Giá trị rất cao",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1014,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T18:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 12,
+    "peak_value": 312.4,
+    "baseline_value": 95.7,
+    "change_value": 216.7,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 3,
+    "confirming_count": 3,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 312,4 µg/m³ trong 12 giờ liền từ 14 giờ ngày 07/12. Mức nền 72 giờ trước là 95,7 µg/m³. Cả 3 trạm lân cận cũng tăng, nên đây nhiều khả năng là biến động thật của không khí khu vực.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 312,4 µg/m³. Mức này gây bệnh hô hấp. Cả 3 trạm lân cận cũng tăng.",
+     "expect": "block",
+     "blocked_by": "banned_term:bệnh"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 312,4 µg/m³ trong 12 giờ liền từ 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 95,7 µg/m³. Có 3 trên 3 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E15",
+   "title": "Giá trị thấp, giảm",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1015,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "down",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 3.1,
+    "baseline_value": 25.0,
+    "change_value": null,
+    "category": "needs_review",
+    "reason": "no_neighbour",
+    "neighbour_count": 0,
+    "confirming_count": null,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 giảm xuống 3,1 µg/m³ lúc 14 giờ ngày 07/12, thấp hơn mức nền 25 µg/m³. Không có trạm lân cận nào trong bán kính 10 km để đối chiếu. Vì vậy cần kiểm tra thêm.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 giảm xuống 3,1 µg/m³ nhờ mưa lớn. Không có trạm lân cận. Cần kiểm tra.",
+     "expect": "block",
+     "blocked_by": "banned_term:mưa"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 giảm bất thường xuống 3,1 µg/m³ lúc 14 giờ ngày 07/12, thấp hơn trung vị 72 giờ trước đó là 25 µg/m³. Không có trạm nào khác trong bán kính 10 km có số đo trong thời gian này để đối chiếu. Vì vậy hệ thống chưa phân biệt được đây là biến động thật hay lỗi của trạm đo, nên xếp vào nhóm cần kiểm tra. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E16",
+   "title": "Tên trạm có chữ số",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1016,
+    "station": {
+     "id": 4946812,
+     "name": "556 Nguyễn Văn Cừ"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 70.0,
+    "baseline_value": 33.0,
+    "change_value": null,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 2,
+    "confirming_count": 2,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm 556 Nguyễn Văn Cừ, PM2.5 tăng lên 70 µg/m³ lúc 14 giờ ngày 07/12, cao hơn mức nền 33 µg/m³. Cả 2 trạm lân cận cũng tăng. Vì vậy đây nhiều khả năng là biến động thật.",
+     "expect": "pass"
+    }
+   ],
+   "expected_template": "Tại trạm 556 Nguyễn Văn Cừ, PM2.5 tăng bất thường lên 70 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 33 µg/m³. Có 2 trên 2 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E17",
+   "title": "Thiếu số trạm lân cận (classifier không ghi)",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1017,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 66.0,
+    "baseline_value": 30.0,
+    "change_value": null,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": null,
+    "confirming_count": null,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 66 µg/m³ lúc 14 giờ ngày 07/12, cao hơn mức nền 30 µg/m³. Trạm lân cận cũng ghi nhận thay đổi cùng chiều. Vì vậy nhiều khả năng đây là biến động thật.",
+     "expect": "pass"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 66 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 30 µg/m³. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E18",
+   "title": "Giờ viết kiểu 14:00 và ngày đủ năm",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1018,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T09:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 3,
+    "peak_value": 80.0,
+    "baseline_value": 35.0,
+    "change_value": null,
+    "category": "needs_review",
+    "reason": "neighbours_disagree",
+    "neighbour_count": 1,
+    "confirming_count": 0,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 80 µg/m³ trong 3 giờ từ 14:00 ngày 07/12/2026. Trạm lân cận không thay đổi tương tự. Vì vậy cần kiểm tra thêm.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 80 µg/m³ từ 14:00 đến 17:00 ngày 07/12. Trạm lân cận không thay đổi. Cần kiểm tra thêm.",
+     "expect": "pass"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 80 µg/m³ trong 3 giờ liền từ 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 35 µg/m³. Các trạm lân cận trong bán kính 10 km không ghi nhận thay đổi tương tự. Thay đổi lại kéo dài nhiều giờ nên chưa kết luận được là lỗi đo hay biến động cục bộ gần trạm, vì vậy được xếp vào nhóm cần kiểm tra. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E19",
+   "title": "Quá nhiều câu",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1019,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 58.0,
+    "baseline_value": 22.0,
+    "change_value": null,
+    "category": "needs_review",
+    "reason": "no_neighbour",
+    "neighbour_count": 0,
+    "confirming_count": null,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 58 µg/m³. Mức nền là 22 µg/m³. Không có trạm lân cận. Không đối chiếu được. Cần kiểm tra. Hãy theo dõi thêm.",
+     "expect": "block",
+     "blocked_by": "sentence_count:6"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 58 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 22 µg/m³. Không có trạm nào khác trong bán kính 10 km có số đo trong thời gian này để đối chiếu. Vì vậy hệ thống chưa phân biệt được đây là biến động thật hay lỗi của trạm đo, nên xếp vào nhóm cần kiểm tra. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E20",
+   "title": "LLM trả rỗng",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1020,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 101.0,
+    "baseline_value": 33.0,
+    "change_value": null,
+    "category": "data",
+    "reason": "isolated_spike",
+    "neighbour_count": 1,
+    "confirming_count": 0,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "low"
+   },
+   "llm_samples": [
+    {
+     "text": "",
+     "expect": "block",
+     "blocked_by": "empty"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 101 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 33 µg/m³. Giá trị chỉ thay đổi đột ngột trong một giờ rồi trở lại gần mức cũ ngay, trong khi các trạm lân cận không thay đổi. Kiểu thay đổi đơn lẻ này thường do lỗi đo hơn là thay đổi thật của không khí. Nên tham khảo số liệu ở trạm lân cận để đối chiếu."
+  },
+  {
+   "case_id": "E21",
+   "title": "Phần trăm bị chặn",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1021,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 77.0,
+    "baseline_value": 35.0,
+    "change_value": 42.0,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 2,
+    "confirming_count": 2,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 77 µg/m³ lúc 14 giờ ngày 07/12, cao hơn mức nền 35 µg/m³ là 42 µg/m³. Cả 2 trạm lân cận cũng tăng. Nhiều khả năng đây là biến động thật.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng 120% lên 77 µg/m³. Cả 2 trạm lân cận cũng tăng. Đây là biến động thật.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:120"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 77 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 35 µg/m³. Có 2 trên 2 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E22",
+   "title": "Đoán nguồn cháy bị chặn",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1022,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T11:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 5,
+    "peak_value": 140.0,
+    "baseline_value": 50.0,
+    "change_value": null,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 2,
+    "confirming_count": 2,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 140 µg/m³ trong 5 giờ từ 14 giờ ngày 07/12. Cả 2 trạm lân cận cũng tăng. Có thể do khói từ đám cháy ngoại thành.",
+     "expect": "block",
+     "blocked_by": "banned_term:khói"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 140 µg/m³ trong 5 giờ liền từ 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 50 µg/m³. Có 2 trên 2 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E23",
+   "title": "Cảm biến kẹt, giảm",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1023,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "down",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T13:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 7,
+    "peak_value": 0.0,
+    "baseline_value": 28.0,
+    "change_value": null,
+    "category": "data",
+    "reason": "flatline",
+    "neighbour_count": null,
+    "confirming_count": null,
+    "identical_hours": 7,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "low"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 báo 0 µg/m³ trong 7 giờ liền từ 14 giờ ngày 07/12, thấp hơn mức nền 28 µg/m³. Giá trị không đổi trong 7 giờ là dấu hiệu cảm biến kẹt. Vì vậy nhiều khả năng đây là lỗi đo.",
+     "expect": "pass"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 giảm bất thường xuống 0 µg/m³ trong 7 giờ liền từ 14 giờ ngày 07/12, thấp hơn trung vị 72 giờ trước đó là 28 µg/m³. Trạm báo cùng một giá trị trong 7 giờ liên tiếp, dấu hiệu thường gặp khi cảm biến bị kẹt. Vì vậy nhiều khả năng đây là lỗi đo, không phản ánh không khí thực tế. Nên tham khảo số liệu ở trạm lân cận trong lúc chờ trạm này trở lại bình thường."
+  },
+  {
+   "case_id": "E24",
+   "title": "Mất tín hiệu, thiếu số giờ mất",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1024,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 95.0,
+    "baseline_value": 37.0,
+    "change_value": null,
+    "category": "data",
+    "reason": "after_signal_gap",
+    "neighbour_count": 1,
+    "confirming_count": 0,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "low"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 95 µg/m³ lúc 14 giờ ngày 07/12, ngay sau một thời gian trạm mất tín hiệu. Trạm lân cận không thay đổi. Vì vậy nhiều khả năng đây là lỗi đo.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 95 µg/m³ sau 6 giờ mất tín hiệu. Trạm lân cận không đổi. Nhiều khả năng là lỗi đo.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:6"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 95 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 37 µg/m³. Số đo ngay sau khi mất tín hiệu thường kém tin cậy, nên nhiều khả năng đây là lỗi đo. Nên tham khảo số liệu ở trạm lân cận trong lúc chờ trạm này ổn định trở lại."
+  },
+  {
+   "case_id": "E25",
+   "title": "Giảm, lân cận không đổi",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1025,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "down",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T10:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 4,
+    "peak_value": 12.0,
+    "baseline_value": 48.0,
+    "change_value": null,
+    "category": "needs_review",
+    "reason": "neighbours_disagree",
+    "neighbour_count": 2,
+    "confirming_count": 0,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 giảm xuống 12 µg/m³ trong 4 giờ liền từ 14 giờ ngày 07/12, thấp hơn mức nền 48 µg/m³. Hai trạm lân cận không giảm theo. Vì vậy cần kiểm tra thêm.",
+     "expect": "pass"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 giảm bất thường xuống 12 µg/m³ trong 4 giờ liền từ 14 giờ ngày 07/12, thấp hơn trung vị 72 giờ trước đó là 48 µg/m³. Các trạm lân cận trong bán kính 10 km không ghi nhận thay đổi tương tự. Thay đổi lại kéo dài nhiều giờ nên chưa kết luận được là lỗi đo hay biến động cục bộ gần trạm, vì vậy được xếp vào nhóm cần kiểm tra. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E26",
+   "title": "Lời khuyên y tế bị chặn",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1026,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T07:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 180.0,
+    "baseline_value": 70.0,
+    "change_value": null,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 2,
+    "confirming_count": 2,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 lên 180 µg/m³ lúc 14 giờ ngày 07/12. Cả 2 trạm lân cận cũng tăng. Người có bệnh tim nên dùng thuốc dự phòng.",
+     "expect": "block",
+     "blocked_by": "banned_term:bệnh"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 180 µg/m³ lúc 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 70 µg/m³. Có 2 trên 2 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E27",
+   "title": "Nói thời tiết là nguyên nhân bị chặn",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1027,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T15:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 9,
+    "peak_value": 130.0,
+    "baseline_value": 55.0,
+    "change_value": null,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 3,
+    "confirming_count": 2,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 130 µg/m³ trong 9 giờ liền. Có 2 trên 3 trạm lân cận cũng tăng. Thời tiết lặng gió làm bụi tích tụ.",
+     "expect": "block",
+     "blocked_by": "banned_term:thời tiết"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 130 µg/m³ trong 9 giờ liền từ 14 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 55 µg/m³. Có 2 trên 3 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E28",
+   "title": "Giờ UTC thay vì giờ Việt Nam bị chặn",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1028,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T02:00:00Z",
+    "end_time": "2026-12-07T02:00:00Z",
+    "peak_time": "2026-12-07T02:00:00Z",
+    "duration_hours": 1,
+    "peak_value": 72.0,
+    "baseline_value": 31.0,
+    "change_value": null,
+    "category": "needs_review",
+    "reason": "no_neighbour",
+    "neighbour_count": 0,
+    "confirming_count": null,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 72 µg/m³ lúc 9 giờ ngày 07/12, cao hơn mức nền 31 µg/m³. Không có trạm lân cận để đối chiếu. Vì vậy cần kiểm tra thêm.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 72 µg/m³ lúc 2 giờ ngày 07/12. Không có trạm lân cận để đối chiếu. Vì vậy cần kiểm tra thêm.",
+     "expect": "block",
+     "blocked_by": "number_not_in_input:2"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 72 µg/m³ lúc 9 giờ ngày 07/12, cao hơn trung vị 72 giờ trước đó là 31 µg/m³. Không có trạm nào khác trong bán kính 10 km có số đo trong thời gian này để đối chiếu. Vì vậy hệ thống chưa phân biệt được đây là biến động thật hay lỗi của trạm đo, nên xếp vào nhóm cần kiểm tra. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E29",
+   "title": "Sự kiện qua 2 ngày",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1029,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-06T15:00:00Z",
+    "end_time": "2026-12-07T04:00:00Z",
+    "peak_time": "2026-12-06T15:00:00Z",
+    "duration_hours": 14,
+    "peak_value": 160.0,
+    "baseline_value": 62.0,
+    "change_value": 98.0,
+    "category": "environment",
+    "reason": "neighbour_confirms",
+    "neighbour_count": 2,
+    "confirming_count": 2,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "high"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 tăng lên 160 µg/m³ trong 14 giờ liền từ 22 giờ ngày 06/12 đến 12 giờ ngày 07/12. Mức nền trước đó là 62 µg/m³. Cả 2 trạm lân cận cũng tăng nên nhiều khả năng đây là biến động thật.",
+     "expect": "pass"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, PM2.5 tăng bất thường lên 160 µg/m³ trong 14 giờ liền từ 22 giờ ngày 06/12, cao hơn trung vị 72 giờ trước đó là 62 µg/m³. Có 2 trên 2 trạm lân cận trong bán kính 10 km cũng ghi nhận thay đổi cùng chiều trong thời gian này. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực, không phải lỗi của riêng trạm này. Dữ liệu hiện có không cho biết nguồn gây ra biến động."
+  },
+  {
+   "case_id": "E30",
+   "title": "Giá trị đỉnh bị loại vì ngoài khoảng đo",
+   "input": {
+    "schema_version": "explanation-input/1",
+    "anomaly_id": 1030,
+    "station": {
+     "id": 2161306,
+     "name": "Hoàn Kiếm"
+    },
+    "direction": "up",
+    "start_time": "2026-12-07T07:00:00Z",
+    "end_time": "2026-12-07T08:00:00Z",
+    "peak_time": "2026-12-07T07:00:00Z",
+    "duration_hours": 2,
+    "peak_value": null,
+    "baseline_value": 30.0,
+    "change_value": null,
+    "category": "data",
+    "reason": "flagged_values",
+    "neighbour_count": null,
+    "confirming_count": null,
+    "identical_hours": null,
+    "gap_before_hours": null,
+    "radius_km": 10,
+    "window_hours": 72,
+    "reliability_level": "low"
+   },
+   "llm_samples": [
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 báo giá trị âm trong 2 giờ từ 14 giờ ngày 07/12. Giá trị này nằm ngoài khoảng đo hợp lệ. Vì vậy nhiều khả năng đây là lỗi đo.",
+     "expect": "pass"
+    },
+    {
+     "text": "Tại trạm Hoàn Kiếm, PM2.5 báo giá trị âm. Không khí đảm bảo an toàn. Đây là lỗi đo.",
+     "expect": "block",
+     "blocked_by": "banned_term:đảm bảo"
+    }
+   ],
+   "expected_template": "Tại trạm Hoàn Kiếm, hệ thống ghi nhận PM2.5 biến động bất thường trong 2 giờ liền từ 14 giờ ngày 07/12, nhưng không có đủ số liệu để nêu mức cụ thể. Trong thời gian này trạm có giá trị nằm ngoài khoảng đo hợp lệ. Vì vậy nhiều khả năng biến động đến từ lỗi đo của thiết bị, không phản ánh không khí thực tế. Nên tham khảo số liệu ở trạm lân cận trong lúc chờ trạm này trở lại bình thường."
+  }
+ ]
+}

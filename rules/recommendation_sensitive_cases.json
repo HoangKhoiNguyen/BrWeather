@@ -1,0 +1,200 @@
+{
+ "note": "T6.3-1: ca kiểm thử cho quy tắc nhóm nhạy cảm (rules/recommendation_rules_sensitive.json). Mỗi ca có profile (null = không chọn nhóm). Chạy tự động: data-pipeline/tests/test_recommendations_sensitive.py; backend chạy lại bảng này khi làm T6.3-3. expected_ids so khớp đúng thứ tự.",
+ "cases": [
+  {
+   "case_id": "s_no_profile_40",
+   "description": "Không chọn nhóm: PM2.5 40 không có khuyến cáo (giống bản chung)",
+   "profile": null,
+   "inputs": {
+    "pm25_now": 40
+   },
+   "expected_ids": [],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_25_boundary",
+   "description": "Nhóm nhạy cảm, PM2.5 đúng 25: chưa khuyến cáo (ngưỡng là > 25)",
+   "profile": "elderly",
+   "inputs": {
+    "pm25_now": 25
+   },
+   "expected_ids": [],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_25_1",
+   "description": "Người cao tuổi, PM2.5 25,1: khuyên khẩu trang",
+   "profile": "elderly",
+   "inputs": {
+    "pm25_now": 25.1
+   },
+   "expected_ids": [
+    "SENS_PM_MASK"
+   ],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_40_child",
+   "description": "Trẻ nhỏ, PM2.5 40: khuyên khẩu trang; bản chung thì không có gì",
+   "profile": "child",
+   "inputs": {
+    "pm25_now": 40
+   },
+   "expected_ids": [
+    "SENS_PM_MASK"
+   ],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_50_boundary",
+   "description": "Nhóm nhạy cảm, PM2.5 đúng 50: chỉ khẩu trang, chưa hạn chế ra ngoài",
+   "profile": "cardio_respiratory",
+   "inputs": {
+    "pm25_now": 50
+   },
+   "expected_ids": [
+    "SENS_PM_MASK"
+   ],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_50_1",
+   "description": "Nhóm nhạy cảm, PM2.5 50,1: khẩu trang (nội dung nhạy cảm thắng PM_MASK) + giảm thời gian ngoài trời",
+   "profile": "cardio_respiratory",
+   "inputs": {
+    "pm25_now": 50.1
+   },
+   "expected_ids": [
+    "SENS_PM_MASK",
+    "SENS_PM_LIMIT_OUTDOOR"
+   ],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_80_boundary",
+   "description": "Nhóm nhạy cảm, PM2.5 đúng 80: chưa ở trong nhà",
+   "profile": "elderly",
+   "inputs": {
+    "pm25_now": 80
+   },
+   "expected_ids": [
+    "SENS_PM_MASK",
+    "SENS_PM_LIMIT_OUTDOOR"
+   ],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_80_1",
+   "description": "Nhóm nhạy cảm, PM2.5 80,1: ở trong nhà (thắng PM_LIMIT_OUTDOOR của bản chung)",
+   "profile": "elderly",
+   "inputs": {
+    "pm25_now": 80.1
+   },
+   "expected_ids": [
+    "SENS_PM_MASK",
+    "SENS_PM_STAY_INDOOR"
+   ],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_160",
+   "description": "Nhóm nhạy cảm, PM2.5 160: bằng mức nặng nên giữ PM_MINIMIZE_OUTDOOR của bản chung",
+   "profile": "child",
+   "inputs": {
+    "pm25_now": 160
+   },
+   "expected_ids": [
+    "SENS_PM_MASK",
+    "PM_MINIMIZE_OUTDOOR"
+   ],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_260",
+   "description": "Nhóm nhạy cảm, PM2.5 260: PM_AVOID_OUTDOOR của bản chung là nặng nhất",
+   "profile": "child",
+   "inputs": {
+    "pm25_now": 260
+   },
+   "expected_ids": [
+    "SENS_PM_MASK",
+    "PM_AVOID_OUTDOOR"
+   ],
+   "expected_missing_topics": [
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_null",
+   "description": "Nhóm nhạy cảm, PM2.5 null (trạm cũ): không khuyến cáo không khí, báo thiếu air",
+   "profile": "elderly",
+   "inputs": {
+    "pm25_now": null
+   },
+   "expected_ids": [],
+   "expected_missing_topics": [
+    "air",
+    "heat",
+    "rain",
+    "uv"
+   ]
+  },
+  {
+   "case_id": "s_full_day",
+   "description": "Người cao tuổi, ngày đông: PM2.5 60, UV 4, 22°C: quy tắc thời tiết không đổi, thứ tự theo chủ đề",
+   "profile": "elderly",
+   "inputs": {
+    "pm25_now": 60,
+    "rain_prob_max_6h": 10,
+    "rain_sum_12h": 0,
+    "thunderstorm_6h": false,
+    "temp_max_today": 22,
+    "uv_max_today": 4
+   },
+   "expected_ids": [
+    "SENS_PM_MASK",
+    "SENS_PM_LIMIT_OUTDOOR",
+    "UV_PROTECT"
+   ],
+   "expected_missing_topics": []
+  }
+ ]
+}
