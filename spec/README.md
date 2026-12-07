@@ -35,11 +35,16 @@ spec/
 │   ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check
 │   ├── contracts/threshold-flags.md           # Hợp đồng JSON đầu ra cho Backend (#100) & Mobile (#101)
 │   └── tasks.md                               # Danh sách task T5.3-1..3
-└── 005-routing-directions/                    # Sprint 3 (US9.1 / #124): Kết nối Mapbox Directions API lấy tuyến A→B
-    ├── spec.md                                # Yêu cầu & Acceptance Scenarios cho dịch vụ tính tuyến A→B
-    ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (ẩn token, attribution Mapbox)
-    ├── contracts/routing.md                   # Hợp đồng JSON RouteResult đầu vào cho T9.1-2 (#125)
-    └── tasks.md                               # Danh sách task T9.1-1..2
+├── 005-routing-directions/                    # Sprint 3 (US9.1 / #124): Kết nối Mapbox Directions API lấy tuyến A→B
+│   ├── spec.md                                # Yêu cầu & Acceptance Scenarios cho dịch vụ tính tuyến A→B
+│   ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (ẩn token, attribution Mapbox)
+│   ├── contracts/routing.md                   # Hợp đồng JSON RouteResult đầu vào cho T9.1-2 (#125)
+│   └── tasks.md                               # Danh sách task T9.1-1..2
+└── 006-forecast-evaluation/                   # Sprint 3 (US4.2 / #120): Job đánh giá MAE dự báo PM2.5 mốc 1, 6, 24h trong 7 ngày
+    ├── spec.md                                # Yêu cầu & Acceptance Scenarios cho đánh giá MAE 1/6/24h
+    ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (chỉ đối chiếu observed/ok)
+    ├── contracts/evaluation.md                # Hợp đồng JSON đầu ra cho T4.2-2 (#121) & T4.2-3 (#122)
+    └── tasks.md                               # Danh sách task T4.2-1..4
 ```
 
 ## Quy trình làm việc theo Spec-Kit
