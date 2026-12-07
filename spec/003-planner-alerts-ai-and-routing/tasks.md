@@ -12,7 +12,7 @@
 - [ ] T304 [P] [US8.1] Triển khai bộ xếp hạng khung giờ `POST /api/v1/recommendations`, giao diện `PlannerScreen.tsx` và bộ ca kiểm thử cố định cho chọn giờ (`#114` / T8.1-6 — `hungw05`)
 - [ ] T305 [P] [US7.1] Triển khai đánh giá cảnh báo chống lặp 60 phút (`devices`, `alert_subscriptions`, `alert_events`), giao diện `AlertsScreen.tsx` và tập sự kiện kiểm thử cố định (`#119` / T7.1-5 — `hungw05`)
 - [ ] T306 [P] [US6.1] Triển khai `POST /api/v1/explanations` có kiểm tra mọi con số đầu ra LLM, hạn mức chi phí, fallback tự động và 30 ca kiểm thử
-- [ ] T307 [P] [US9.1] Kết nối dịch vụ tính tuyến (theo kết luận `SP-03`), lấy tuyến A→B (`#124` / T9.1-1 — `hungw05`)
+- [x] T307 [P] [US9.1] Kết nối dịch vụ tính tuyến (theo kết luận `SP-03`), lấy tuyến A→B (`#124` / T9.1-1 — `hungw05`; xem chi tiết tại `spec/005-routing-directions/`)
 
 ---
 
