@@ -169,7 +169,8 @@ function Bar({
   index: number;
   forecast: boolean;
 }) {
-  const grow = useGrow(80 + index * 22, 700);
+  // Long charts (7 days = 168 bars) would take seconds to finish if every bar waited its turn
+  const grow = useGrow(80 + Math.min(index, 30) * 22, 700);
   const color = pm25Level(value).color;
   return (
     <Animated.View
@@ -235,11 +236,13 @@ export function BarChart({
   height = 120,
   variant = 'observed',
   marks = [],
+  axisLabel = vnTime,
 }: {
   data: SeriesPoint[];
   height?: number;
   variant?: 'observed' | 'forecast';
   marks?: ChartMark[];
+  axisLabel?: (iso: string) => string;
 }) {
   if (data.length === 0) {
     return <Text style={styles.chartEmpty}>Không có dữ liệu</Text>;
@@ -272,7 +275,7 @@ export function BarChart({
       <View style={styles.axis}>
         {ticks.map(i => (
           <Text key={i} style={styles.axisText}>
-            {vnTime(data[i].time)}
+            {axisLabel(data[i].time)}
           </Text>
         ))}
       </View>

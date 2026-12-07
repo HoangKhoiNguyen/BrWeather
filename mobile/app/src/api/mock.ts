@@ -6,6 +6,7 @@ import type {
   RecommendationResult,
   SeriesPoint,
   StationDetail,
+  StationHistory,
   StationSummary,
   Subscription,
   Weather,
@@ -144,6 +145,17 @@ export function mockStationDetail(id: number): StationDetail {
   };
 }
 
+export function mockStationHistory(id: number, days: 1 | 3 | 7): StationHistory {
+  const base = STATIONS.find(s => s.id === id)?.base ?? 50;
+  const now = currentHour();
+  const points: SeriesPoint[] = [];
+  for (let k = days * 24 - 1; k >= 0; k--) {
+    const t = now - k * HOUR;
+    points.push({ time: iso(t), value: k % 37 === 9 ? null : pm25At(t, base) });
+  }
+  return { stationId: id, days, unit: 'µg/m³', source: 'OpenAQ', kind: 'observed', points };
+}
+
 export function mockWeather(): Weather {
   const now = currentHour();
   const hourly: WeatherHour[] = [];
@@ -153,16 +165,27 @@ export function mockWeather(): Weather {
       time: iso(t),
       temperatureC: temperatureAt(t),
       precipitationProbPct: rainAt(t),
+      precipitationMm: rainAt(t) >= 50 ? 1.2 : 0,
+      windKmh: 6 + (k % 5),
+      windDirectionDeg: 45,
       weatherCode: codeAt(t),
+      flags:
+        k === 5
+          ? [{ code: 'thunderstorm', label: 'Dông', threshold: 'WMO 95/96/99', note: 'Theo dự báo của Open-Meteo, có dông.' }]
+          : [],
     });
   }
   const codes = [1, 3, 61, 80, 2, 1, 3];
   const daily: WeatherDay[] = codes.map((code, i) => ({
-    date: iso(now + i * 24 * HOUR),
+    date: iso(now + i * 24 * HOUR).slice(0, 10),
     maxC: 27 - (i % 3),
     minC: 20 - (i % 2),
     precipitationMm: code >= 61 ? 4.5 + i : 0,
+    precipitationProbMaxPct: code >= 61 ? 70 : 10,
     weatherCode: code,
+    sunrise: iso(now + i * 24 * HOUR - 3 * HOUR),
+    sunset: iso(now + i * 24 * HOUR + 8 * HOUR),
+    flags: [],
   }));
   return {
     fetchedAt: iso(now),

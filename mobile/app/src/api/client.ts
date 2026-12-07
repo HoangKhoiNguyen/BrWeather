@@ -4,6 +4,7 @@ import type {
   RecommendationRequest,
   RecommendationResult,
   StationDetail,
+  StationHistory,
   StationSummary,
   Subscription,
   Weather,
@@ -53,6 +54,9 @@ export const getStations = (lat: number, lon: number): Promise<StationSummary[]>
 
 export const getStationDetail = (id: number): Promise<StationDetail> =>
   USE_MOCK ? Promise.resolve(mock.mockStationDetail(id)) : get(`/stations/${id}/detail`);
+
+export const getStationHistory = (id: number, days: 1 | 3 | 7): Promise<StationHistory> =>
+  USE_MOCK ? Promise.resolve(mock.mockStationHistory(id, days)) : get(`/stations/${id}/history?days=${days}`);
 
 export const getWeather = (lat: number, lon: number): Promise<Weather> =>
   USE_MOCK ? Promise.resolve(mock.mockWeather()) : get(`/weather?lat=${lat}&lon=${lon}`);

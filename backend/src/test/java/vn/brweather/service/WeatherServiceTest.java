@@ -48,6 +48,16 @@ class WeatherServiceTest {
         public Optional<HourRow> findCurrent(long snapshotId) {
             return current;
         }
+
+        @Override
+        public List<Instant> findSunEvents(long snapshotId, boolean sunrise) {
+            return List.of();
+        }
+
+        @Override
+        public Optional<String> findThresholdFlags(long snapshotId) {
+            return Optional.empty();
+        }
     }
 
     @Test

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { getStationDetail } from '../api/client';
-import type { Anomaly, StationDetail, StationSummary } from '../api/types';
+import { getStationDetail, getStationHistory } from '../api/client';
+import type { Anomaly, SeriesPoint, StationDetail, StationSummary } from '../api/types';
 import { FadeIn, PressScale, useCountUp } from '../components/anim';
 import {
   BarChart,
   ChartLegend,
+  Chip,
   FarWarning,
   Glass,
   PmGauge,
@@ -24,9 +25,21 @@ const CATEGORY: Record<Anomaly['category'], { label: string; color: string; icon
   needs_review: { label: 'Cần kiểm tra', color: pmColors.moderate, icon: '🔍' },
 };
 
+const RANGES: Array<{ days: 1 | 3 | 7; label: string }> = [
+  { days: 1, label: '1 ngày' },
+  { days: 3, label: '3 ngày' },
+  { days: 7, label: '7 ngày' },
+];
+
+// Axis labels: hours for one day, day + hour beyond that
+const dayHour = (iso: string) => `${vnTime(iso)} ${vnDay(iso, true)}`;
+
 export default function StationDetailScreen({ station, onBack }: { station: StationSummary; onBack: () => void }) {
   const [detail, setDetail] = useState<StationDetail | null>(null);
   const [error, setError] = useState(false);
+  const [days, setDays] = useState<1 | 3 | 7>(1);
+  const [history, setHistory] = useState<SeriesPoint[] | null>(null);
+  const [historyError, setHistoryError] = useState(false);
   const shown = useCountUp(station.latest.pm25);
   const level = pm25Level(station.latest.pm25);
 
@@ -34,6 +47,19 @@ export default function StationDetailScreen({ station, onBack }: { station: Stat
     setError(false);
     getStationDetail(station.id).then(setDetail, () => setError(true));
   }, [station.id]);
+
+  // US2.3: 1 day comes with the detail call; 3 and 7 days are fetched when chosen
+  useEffect(() => {
+    setHistoryError(false);
+    if (days === 1) {
+      setHistory(null);
+      return;
+    }
+    setHistory(null);
+    getStationHistory(station.id, days).then(h => setHistory(h.points), () => setHistoryError(true));
+  }, [station.id, days]);
+
+  const series = days === 1 ? detail?.history ?? null : history;
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -78,11 +104,23 @@ export default function StationDetailScreen({ station, onBack }: { station: Stat
         <>
           <FadeIn delay={200}>
             <Glass>
-              <SectionTitle icon="📈">24 giờ qua</SectionTitle>
-              <BarChart
-                data={detail.history}
-                marks={detail.anomalies.map(a => ({ from: a.time, to: a.endTime, color: CATEGORY[a.category].color }))}
-              />
+              <SectionTitle icon="📈">Diễn biến PM2.5</SectionTitle>
+              <View style={styles.ranges}>
+                {RANGES.map(r => (
+                  <Chip key={r.days} label={r.label} selected={days === r.days} onPress={() => setDays(r.days)} />
+                ))}
+              </View>
+              {historyError ? (
+                <Text style={styles.errorText}>Không tải được lịch sử {days} ngày.</Text>
+              ) : series ? (
+                <BarChart
+                  data={series}
+                  axisLabel={days === 1 ? vnTime : dayHour}
+                  marks={detail.anomalies.map(a => ({ from: a.time, to: a.endTime, color: CATEGORY[a.category].color }))}
+                />
+              ) : (
+                <ActivityIndicator color="#fff" style={styles.chartLoading} />
+              )}
               <Text style={styles.note}>
                 Số đo OpenAQ · khoảng trống là giờ không có dữ liệu
                 {detail.anomalies.length > 0 ? ' · chấm màu dưới cột là giờ có bất thường (màu theo loại, xem bên dưới)' : ''}
@@ -142,6 +180,8 @@ export default function StationDetailScreen({ station, onBack }: { station: Stat
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 140 },
+  ranges: { flexDirection: 'row', marginBottom: 6 },
+  chartLoading: { marginVertical: 40 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 10, gap: 12 },
   back: {
     width: 40,

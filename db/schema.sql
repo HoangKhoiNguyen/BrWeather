@@ -58,7 +58,9 @@ CREATE TABLE IF NOT EXISTS weather_snapshots (
     current_wind_direction_deg     DOUBLE PRECISION,
     current_uv_index               DOUBLE PRECISION,
     -- Bản ghi thô (raw_payloads) của đúng lượt lấy này, để truy nguồn gốc (migration 002)
-    raw_payload_id                 BIGINT REFERENCES raw_payloads(id)
+    raw_payload_id                 BIGINT REFERENCES raw_payloads(id),
+    -- Cờ thời tiết vượt ngưỡng SP-04 do job flag_weather ghi (migration 010); NULL = chưa tính
+    threshold_flags                JSONB
 );
 
 CREATE TABLE IF NOT EXISTS weather_hourly (

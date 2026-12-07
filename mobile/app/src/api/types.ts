@@ -44,19 +44,45 @@ export interface StationDetail {
   anomalies: Anomaly[];
 }
 
+// A forecast value above a SP-04 weather threshold (US5.3). Never an official warning.
+export interface WeatherFlag {
+  code: string;
+  label: string;
+  threshold: string;
+  note: string;
+}
+
 export interface WeatherHour {
   time: string;
   temperatureC: number | null;
   precipitationProbPct: number | null;
+  precipitationMm: number | null;
+  windKmh: number | null;
+  windDirectionDeg: number | null;
   weatherCode: number | null;
+  flags: WeatherFlag[];
 }
 
 export interface WeatherDay {
-  date: string;
+  date: string; // Vietnam calendar day, YYYY-MM-DD
   maxC: number | null;
   minC: number | null;
   precipitationMm: number | null;
+  precipitationProbMaxPct: number | null;
   weatherCode: number | null;
+  sunrise: string | null; // ISO 8601 UTC
+  sunset: string | null;
+  flags: WeatherFlag[];
+}
+
+// US2.3: hourly PM2.5 of the last 1, 3 or 7 days
+export interface StationHistory {
+  stationId: number;
+  days: number;
+  unit: string;
+  source: string;
+  kind: DataKind;
+  points: SeriesPoint[];
 }
 
 export interface Weather {

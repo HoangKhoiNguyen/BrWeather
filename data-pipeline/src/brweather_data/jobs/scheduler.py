@@ -1,5 +1,5 @@
-"""Minimal scheduler: at minute 10 of every hour, ingest, compute reliability, detect anomalies, then issue
-the PM2.5 baseline forecast. Enough for the demo scale.
+"""Minimal scheduler: at minute 10 of every hour, ingest, flag weather thresholds, compute reliability, detect
+anomalies, then issue the PM2.5 baseline forecast. Enough for the demo scale.
 
 Each job logs its own run in ingest_runs; one failing job does not stop the other or the next hour.
 """
@@ -7,12 +7,13 @@ import logging
 import time
 from datetime import datetime, timedelta
 
-from brweather_data.jobs import compute_reliability, detect_anomalies, forecast_pm25, ingest_hourly
+from brweather_data.jobs import compute_reliability, detect_anomalies, flag_weather, forecast_pm25, ingest_hourly
 
 log = logging.getLogger("scheduler")
 
 HOURLY_JOBS = (
     ("ingest_hourly", ingest_hourly.run),
+    ("flag_weather", flag_weather.run),                # T5.3-1: SP-04 weather flags of the new snapshots
     ("compute_reliability", compute_reliability.run),  # T4.1-3: after ingest, on the fresh data
     ("detect_anomalies", detect_anomalies.run),        # T5.1-1: after reliability, so flatline flags exist
     ("forecast_pm25", forecast_pm25.run),              # T3.1-3: last, so flatline hours are not used as input

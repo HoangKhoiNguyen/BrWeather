@@ -69,6 +69,44 @@ class WeatherAggregatorTest {
     }
 
     @Test
+    void hoursCarryRainAmountWindAndFlags() {
+        Instant t = Instant.parse("2026-11-18T05:00:00Z");
+        Weather.Flag heat = new Weather.Flag("heat", "Nắng nóng", "> 35°C", "note");
+        List<Weather.Hour> h = WeatherAggregator.nextHours(twoUtcDays(), Instant.parse("2026-11-18T05:40:00Z"), 2,
+                java.util.Map.of(t, List.of(heat)));
+        assertEquals(0.5, h.get(0).precipitationMm());
+        assertEquals(10.0, h.get(0).windKmh());
+        assertEquals(90.0, h.get(0).windDirectionDeg());
+        assertEquals(List.of(heat), h.get(0).flags());
+        assertEquals(List.of(), h.get(1).flags(), "an hour without flags has an empty list");
+    }
+
+    @Test
+    void dailyAddsRainProbabilitySunAndFlagsByVietnamDate() {
+        // Sunrise of 19/11 VN (06:15 VN) is 23:15 UTC on the 18th: it must land on the 19th, not the 18th.
+        Instant sunrise19 = Instant.parse("2026-11-18T23:15:00Z");
+        Instant sunset18 = Instant.parse("2026-11-18T10:20:00Z");
+        Weather.Flag rain = new Weather.Flag("rain_12h_heavy", "Mưa to", "> 25 mm/12h", "note");
+        List<Weather.Day> d = WeatherAggregator.daily(twoUtcDays(), Instant.parse("2026-11-18T01:00:00Z"), 7,
+                List.of(sunrise19), List.of(sunset18), java.util.Map.of(LocalDate.of(2026, 11, 19), List.of(rain)));
+        assertEquals(20.0, d.get(0).precipitationProbMaxPct());
+        assertNull(d.get(0).sunrise());
+        assertEquals(sunset18, d.get(0).sunset());
+        assertEquals(sunrise19, d.get(1).sunrise());
+        assertEquals(List.of(), d.get(0).flags());
+        assertEquals(List.of(rain), d.get(1).flags());
+    }
+
+    @Test
+    void hourlyRowsKeepTheirOrderAcrossVietnamMidnight() {
+        // 16:00-18:00 UTC is 23:00-01:00 VN: three hours, crossing into the next Vietnam day, in time order (T1.2-4)
+        List<Weather.Hour> h = WeatherAggregator.nextHours(twoUtcDays(), Instant.parse("2026-11-18T16:10:00Z"), 3);
+        assertEquals(Instant.parse("2026-11-18T16:00:00Z"), h.get(0).time());
+        assertEquals(Instant.parse("2026-11-18T17:00:00Z"), h.get(1).time());
+        assertEquals(Instant.parse("2026-11-18T18:00:00Z"), h.get(2).time());
+    }
+
+    @Test
     void allNullValuesStayNull() {
         Instant start = Instant.parse("2026-11-18T17:00:00Z"); // 00:00 VN on the 19th
         List<HourRow> rows = new ArrayList<>();
@@ -80,5 +118,6 @@ class WeatherAggregatorTest {
         assertNull(day.minC());
         assertNull(day.precipitationMm());
         assertNull(day.weatherCode());
+        assertNull(day.sunrise(), "no sunrise stored -> null, never a made-up time");
     }
 }

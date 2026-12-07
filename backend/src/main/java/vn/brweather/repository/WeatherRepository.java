@@ -41,6 +41,16 @@ public class WeatherRepository {
             WHERE snapshot_id = ?
             """;
 
+    /** Sunrise and sunset instants of the snapshot's daily rows (Open-Meteo days are UTC days). */
+    private static final String SUN_SQL = """
+            SELECT sunrise, sunset FROM weather_daily WHERE snapshot_id = ? ORDER BY day
+            """;
+
+    /** SP-04 threshold flags written by the flag_weather job (migration 010); NULL when not computed yet. */
+    private static final String FLAGS_SQL = """
+            SELECT threshold_flags::text AS flags FROM weather_snapshots WHERE snapshot_id = ?
+            """;
+
     public record Snapshot(long id, double lat, double lon, Instant fetchedAt, String source) {
     }
 
@@ -98,6 +108,21 @@ public class WeatherRepository {
                 dbl(rs, "wind_speed_kmh"),
                 dbl(rs, "wind_direction_deg"),
                 dbl(rs, "uv_index")), snapshotId).stream().findFirst();
+    }
+
+    /** Every sunrise and sunset instant stored with the snapshot; nulls are left out. */
+    public List<Instant> findSunEvents(long snapshotId, boolean sunrise) {
+        String col = sunrise ? "sunrise" : "sunset";
+        return jdbc.query(SUN_SQL, (rs, i) -> {
+            Timestamp t = rs.getTimestamp(col);
+            return t == null ? null : t.toInstant();
+        }, snapshotId).stream().filter(java.util.Objects::nonNull).toList();
+    }
+
+    /** Raw JSON of weather_snapshots.threshold_flags, empty when the job has not flagged this snapshot yet. */
+    public Optional<String> findThresholdFlags(long snapshotId) {
+        return jdbc.query(FLAGS_SQL, (rs, i) -> rs.getString("flags"), snapshotId).stream()
+                .filter(java.util.Objects::nonNull).findFirst();
     }
 
     /** getDouble returns 0 for SQL NULL; the contract wants null. */

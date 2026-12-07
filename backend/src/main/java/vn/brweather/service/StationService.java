@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 import vn.brweather.model.PmForecast;
 import vn.brweather.model.SeriesPoint;
 import vn.brweather.model.StationDetail;
+import vn.brweather.model.StationHistory;
 import vn.brweather.model.StationSummary;
 import vn.brweather.repository.StationRepository;
 import vn.brweather.repository.StationRepository.ForecastIssue;
@@ -22,6 +23,8 @@ public class StationService {
 
     static final int HISTORY_HOURS = 24;
     static final Duration ANOMALY_WINDOW = Duration.ofDays(14);
+    /** US2.3: the app offers 1, 3 and 7 days. */
+    static final java.util.Set<Integer> HISTORY_DAYS = java.util.Set.of(1, 3, 7);
 
     private final StationRepository repo;
 
@@ -59,6 +62,24 @@ public class StationService {
         }
         return Optional.of(new PmForecast(stationId, true, issue.get().issuedAt(),
                 issue.get().modelVersion(), "forecast", points));
+    }
+
+    /**
+     * Hourly PM2.5 of the last {@code days} days up to and including the current hour; empty when the station
+     * does not exist. Throws IllegalArgumentException (400) for any other number of days than 1, 3 or 7.
+     */
+    public Optional<StationHistory> history(long stationId, int days, Instant now) {
+        if (!HISTORY_DAYS.contains(days)) {
+            throw new IllegalArgumentException("days must be 1, 3 or 7");
+        }
+        if (!repo.exists(stationId)) {
+            return Optional.empty();
+        }
+        int hours = days * 24;
+        Instant end = HourlySeries.floorHour(now).plus(Duration.ofHours(1));
+        Instant start = end.minus(Duration.ofHours(hours));
+        List<SeriesPoint> points = HourlySeries.fill(repo.findHourlyPm25(stationId, start, end), start, hours);
+        return Optional.of(new StationHistory(stationId, days, "µg/m³", "OpenAQ", "observed", points));
     }
 
     /** History (last 24 h, null gaps), forecast and recent anomalies; empty when the station does not exist. */
