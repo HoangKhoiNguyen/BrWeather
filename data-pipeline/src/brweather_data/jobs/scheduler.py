@@ -7,7 +7,9 @@ import logging
 import time
 from datetime import datetime, timedelta
 
-from brweather_data.jobs import compute_reliability, detect_anomalies, flag_weather, forecast_pm25, ingest_hourly
+from brweather_data.jobs import (
+    compute_reliability, detect_anomalies, flag_weather, forecast_pm25, ingest_hourly, store_forecast_evaluation,
+)
 
 log = logging.getLogger("scheduler")
 
@@ -16,7 +18,8 @@ HOURLY_JOBS = (
     ("flag_weather", flag_weather.run),                # T5.3-1: SP-04 weather flags of the new snapshots
     ("compute_reliability", compute_reliability.run),  # T4.1-3: after ingest, on the fresh data
     ("detect_anomalies", detect_anomalies.run),        # T5.1-1: after reliability, so flatline flags exist
-    ("forecast_pm25", forecast_pm25.run),              # T3.1-3: last, so flatline hours are not used as input
+    ("forecast_pm25", forecast_pm25.run),              # T3.1-3: after anomalies, so flatline hours are not used
+    ("store_forecast_evaluation", store_forecast_evaluation.run),  # T4.2-2: 7-day MAE for the app (US4.2)
 )
 
 

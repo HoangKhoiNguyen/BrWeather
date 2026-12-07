@@ -128,6 +128,17 @@ export function mockStationDetail(id: number): StationDetail {
     forecast: hasForecast ? forecast : null,
     forecastIssuedAt: hasForecast ? iso(now) : null,
     modelVersion: hasForecast ? 'baseline-persistence (mẫu)' : null,
+    forecastAccuracy: {
+      modelVersion: 'persistence-v1',
+      windowStart: iso(now - 7 * 24 * HOUR),
+      windowEnd: iso(now),
+      computedAt: iso(now),
+      horizons: [
+        { hours: 1, mae: 6.4, sampleCount: 150, sufficient: true },
+        { hours: 6, mae: 15.9, sampleCount: 140, sufficient: true },
+        { hours: 24, mae: null, sampleCount: 3, sufficient: false },
+      ],
+    },
     anomalies: [
       {
         id: 1,

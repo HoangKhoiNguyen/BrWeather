@@ -94,6 +94,7 @@ public class StationService {
         List<SeriesPoint> history = HourlySeries.fill(repo.findHourlyPm25(stationId, start, end), start, HISTORY_HOURS);
         PmForecast f = fc.get();
         return Optional.of(new StationDetail(history, f.points(), f.issuedAt(), f.modelVersion(),
-                repo.findAnomaliesSince(stationId, now.minus(ANOMALY_WINDOW))));
+                repo.findAnomaliesSince(stationId, now.minus(ANOMALY_WINDOW)),
+                repo.findForecastAccuracy(stationId, f.modelVersion()).orElse(null)));
     }
 }

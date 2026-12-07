@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { getStationDetail, getStationHistory } from '../api/client';
-import type { Anomaly, SeriesPoint, StationDetail, StationSummary } from '../api/types';
+import type { Anomaly, ForecastAccuracy, SeriesPoint, StationDetail, StationSummary } from '../api/types';
 import { FadeIn, PressScale, useCountUp } from '../components/anim';
 import { AnomalyExplanation } from '../components/AnomalyExplanation';
 import {
@@ -34,6 +34,20 @@ const RANGES: Array<{ days: 1 | 3 | 7; label: string }> = [
 
 // Axis labels: hours for one day, day + hour beyond that
 const dayHour = (iso: string) => `${vnTime(iso)} ${vnDay(iso, true)}`;
+
+/** US4.2: "Dự báo 7 ngày qua lệch trung bình 6,4 µg/m³ khi đoán trước 1 giờ, ..." or "chưa đủ dữ liệu". */
+export function accuracyText(acc: ForecastAccuracy | null): string {
+  const ok = (acc?.horizons ?? []).filter(h => h.sufficient && h.mae !== null);
+  if (ok.length === 0) {
+    return 'Độ chính xác: chưa đủ dữ liệu để đánh giá (cần dự báo đã phát hành và số đo thật trong 7 ngày).';
+  }
+  const parts = ok.map(h => `${String(Math.round((h.mae as number) * 10) / 10).replace('.', ',')} µg/m³ khi đoán trước ${h.hours} giờ`);
+  const missing = (acc?.horizons ?? []).filter(h => !h.sufficient).map(h => `${h.hours} giờ`);
+  return (
+    `Độ chính xác 7 ngày qua: lệch trung bình ${parts.join(', ')}.` +
+    (missing.length ? ` Mốc ${missing.join(', ')}: chưa đủ dữ liệu để đánh giá.` : '')
+  );
+}
 
 export default function StationDetailScreen({ station, onBack }: { station: StationSummary; onBack: () => void }) {
   const [detail, setDetail] = useState<StationDetail | null>(null);
@@ -140,6 +154,7 @@ export default function StationDetailScreen({ station, onBack }: { station: Stat
                     Dự báo, không phải số đo · phát hành {vnTime(detail.forecastIssuedAt)} ({vnDay(detail.forecastIssuedAt)})
                     {detail.modelVersion ? ` · mô hình ${detail.modelVersion}` : ''}
                   </Text>
+                  <Text style={styles.accuracy}>{accuracyText(detail.forecastAccuracy)}</Text>
                 </>
               ) : (
                 <View style={styles.noForecast}>
@@ -183,6 +198,7 @@ export default function StationDetailScreen({ station, onBack }: { station: Stat
 const styles = StyleSheet.create({
   content: { paddingBottom: 140 },
   ranges: { flexDirection: 'row', marginBottom: 6 },
+  accuracy: { fontSize: 12, lineHeight: 17, color: text.secondary, marginTop: 8 },
   chartLoading: { marginVertical: 40 },
   topBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 10, gap: 12 },
   back: {

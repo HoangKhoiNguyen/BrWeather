@@ -42,6 +42,16 @@ export interface StationDetail {
   forecastIssuedAt: string | null;
   modelVersion: string | null;
   anomalies: Anomaly[];
+  // US4.2: error of the published forecasts over the last 7 days; null until evaluated
+  forecastAccuracy: ForecastAccuracy | null;
+}
+
+export interface ForecastAccuracy {
+  modelVersion: string;
+  windowStart: string;
+  windowEnd: string;
+  computedAt: string;
+  horizons: Array<{ hours: number; mae: number | null; sampleCount: number; sufficient: boolean }>;
 }
 
 // A forecast value above a SP-04 weather threshold (US5.3). Never an official warning.

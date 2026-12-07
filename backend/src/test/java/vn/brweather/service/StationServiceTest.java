@@ -11,6 +11,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import vn.brweather.model.ForecastAccuracy;
+import vn.brweather.model.StationDetail;
 import vn.brweather.model.StationHistory;
 import vn.brweather.repository.StationRepository;
 
@@ -30,6 +32,23 @@ class StationServiceTest {
         @Override
         public boolean exists(long stationId) {
             return stationId == 1;
+        }
+
+        @Override
+        public java.util.Optional<ForecastIssue> findLatestForecastIssue(long stationId) {
+            return java.util.Optional.empty();
+        }
+
+        @Override
+        public java.util.List<StationDetail.Anomaly> findAnomaliesSince(long stationId, Instant since) {
+            return java.util.List.of();
+        }
+
+        @Override
+        public java.util.Optional<ForecastAccuracy> findForecastAccuracy(long stationId, String modelVersion) {
+            return java.util.Optional.of(new ForecastAccuracy("persistence-v1", NOW, NOW, NOW,
+                    java.util.List.of(new ForecastAccuracy.Horizon(1, 6.2, 150, true),
+                            new ForecastAccuracy.Horizon(24, null, 0, false))));
         }
 
         @Override
@@ -68,5 +87,13 @@ class StationServiceTest {
         assertThrows(IllegalArgumentException.class, () -> new StationService(new StubRepo()).history(1, 2, NOW));
         assertThrows(IllegalArgumentException.class, () -> new StationService(new StubRepo()).history(1, 30, NOW));
         assertTrue(new StationService(new StubRepo()).history(99, 1, NOW).isEmpty());
+    }
+
+    @Test
+    void detailCarriesTheForecastAccuracy() {
+        StationDetail d = new StationService(new StubRepo()).detail(1).orElseThrow();
+        assertEquals(6.2, d.forecastAccuracy().horizons().get(0).mae());
+        assertEquals(false, d.forecastAccuracy().horizons().get(1).sufficient());
+        assertNull(d.forecast(), "no forecast issued yet");
     }
 }

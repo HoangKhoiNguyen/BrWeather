@@ -72,6 +72,14 @@ public class StationRepository {
             WHERE a.id = ?
             """;
 
+    /** Latest 7-day evaluation of a station's forecasts (US4.2, migration 012). */
+    private static final String ACCURACY_SQL = """
+            SELECT model_version, horizon_hours, window_start, window_end, mae, sample_count, sufficient, computed_at
+            FROM v_forecast_evaluation_latest
+            WHERE station_id = ?
+            ORDER BY model_version, horizon_hours
+            """;
+
     private final JdbcTemplate jdbc;
     private final Duration staleAfter;
 
@@ -123,6 +131,24 @@ public class StationRepository {
                 (rs, i) -> new StationDetail.Anomaly(rs.getLong("id"), rs.getTimestamp("start_time").toInstant(),
                         rs.getTimestamp("end_time").toInstant(), rs.getString("category"), rs.getString("description")),
                 stationId, Timestamp.from(since));
+    }
+
+    /** Latest evaluation for {@code modelVersion} (or any model when null); empty when none was computed yet. */
+    public Optional<vn.brweather.model.ForecastAccuracy> findForecastAccuracy(long stationId, String modelVersion) {
+        record Row(String model, int hours, Instant from, Instant to, Double mae, int n, boolean ok, Instant at) {
+        }
+        List<Row> rows = jdbc.query(ACCURACY_SQL, (rs, i) -> new Row(rs.getString("model_version"),
+                rs.getInt("horizon_hours"), instant(rs, "window_start"), instant(rs, "window_end"), dbl(rs, "mae"),
+                rs.getInt("sample_count"), rs.getBoolean("sufficient"), instant(rs, "computed_at")), stationId);
+        String model = modelVersion != null ? modelVersion : rows.isEmpty() ? null : rows.get(0).model();
+        List<Row> mine = rows.stream().filter(r -> r.model().equals(model)).toList();
+        if (mine.isEmpty()) {
+            return Optional.empty();
+        }
+        Row first = mine.get(0);
+        return Optional.of(new vn.brweather.model.ForecastAccuracy(model, first.from(), first.to(), first.at(),
+                mine.stream().map(r -> new vn.brweather.model.ForecastAccuracy.Horizon(r.hours(), r.mae(), r.n(), r.ok()))
+                        .toList()));
     }
 
     public Optional<vn.brweather.explain.ExplanationInputs.AnomalyRow> findAnomalyForExplanation(long id) {
