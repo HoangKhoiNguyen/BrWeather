@@ -163,6 +163,22 @@ CREATE TABLE IF NOT EXISTS alert_events (
     data_time        TIMESTAMPTZ
 );
 
+-- Fire hotspots from NASA FIRMS around Hanoi (US10.1, migration 013); satellite detections, not confirmed fires
+CREATE TABLE IF NOT EXISTS fire_hotspots (
+    id              BIGSERIAL PRIMARY KEY,
+    source          TEXT NOT NULL,
+    satellite       TEXT NOT NULL,
+    acq_time        TIMESTAMPTZ NOT NULL,
+    lat             DOUBLE PRECISION NOT NULL,
+    lon             DOUBLE PRECISION NOT NULL,
+    confidence      TEXT CHECK (confidence IS NULL OR confidence IN ('low', 'nominal', 'high')),
+    frp_mw          DOUBLE PRECISION,
+    daynight        TEXT,
+    fetched_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    raw_payload_id  BIGINT REFERENCES raw_payloads(id),
+    UNIQUE (source, satellite, acq_time, lat, lon)
+);
+
 -- Pipeline run log (F00): success rate and debugging
 CREATE TABLE IF NOT EXISTS ingest_runs (
     run_id      BIGSERIAL PRIMARY KEY,

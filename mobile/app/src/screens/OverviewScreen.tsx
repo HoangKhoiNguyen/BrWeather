@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { getStations } from '../api/client';
-import type { StationSummary } from '../api/types';
+import { getFires, getStations } from '../api/client';
+import type { FireHotspots, StationSummary } from '../api/types';
 import { AdviceCard } from '../components/AdviceCard';
+import { FireSummary } from '../components/FireSummary';
 import { SourceComparisonCard } from '../components/SourceComparisonCard';
 import { FadeIn, PressScale, Pulse, useCountUp } from '../components/anim';
 import { StationMap } from '../components/StationMap';
@@ -32,11 +33,14 @@ export default function OverviewScreen({
   const { place } = useLocation();
   const [stations, setStations] = useState<StationSummary[] | null>(null);
   const [error, setError] = useState(false);
+  const [fires, setFires] = useState<FireHotspots | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setError(false);
+      // Fire hotspots are optional context (US10.1): a failure there never blocks the air quality screen
+      getFires(place.lat, place.lon).then(setFires, () => setFires(null));
       setStations(await getStations(place.lat, place.lon));
     } catch {
       setError(true);
@@ -99,7 +103,8 @@ export default function OverviewScreen({
 
       {stations ? (
         <FadeIn delay={300}>
-          <StationMap stations={stations} place={place} onOpen={onOpen} />
+          <StationMap stations={stations} place={place} onOpen={onOpen} fires={fires?.hotspots ?? []} />
+          {fires ? <FireSummary fires={fires} /> : null}
         </FadeIn>
       ) : null}
 

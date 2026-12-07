@@ -3,6 +3,7 @@ import { distanceKm } from '../location';
 import type {
   Advice,
   Explanation,
+  FireHotspots,
   RouteConditions,
   RouteRequest,
   SourceComparison,
@@ -183,6 +184,21 @@ export function mockExplanation(anomalyId: number): Explanation {
     model: 'template-v1',
     issues: [],
     generated_at: new Date().toISOString(),
+  };
+}
+
+export function mockFires(): FireHotspots {
+  const t = iso(currentHour() - 20 * HOUR);
+  return {
+    hours: 48,
+    source: 'NASA FIRMS (VIIRS 375 m, NOAA-20 và NOAA-21)',
+    attribution: 'NASA FIRMS / LANCE / ESDIS',
+    note: 'Dữ liệu mẫu. Điểm cháy phát hiện từ vệ tinh, chưa được xác nhận là đám cháy.',
+    latestFetchedAt: iso(currentHour()),
+    hotspots: [
+      { acqTime: t, lat: 21.1929, lon: 105.7639, satellite: 'NOAA-21', confidence: 'nominal', frpMw: 4.2, distanceKm: 20.4 },
+      { acqTime: t, lat: 20.7112, lon: 105.5507, satellite: 'NOAA-21', confidence: 'high', frpMw: 7.55, distanceKm: 47.3 },
+    ],
   };
 }
 

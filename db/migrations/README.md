@@ -42,6 +42,7 @@ ALTER TABLE weather_snapshots ADD COLUMN IF NOT EXISTS raw_payload_id BIGINT REF
 | `009_anomaly_events.sql` | T5.1-1, T5.2-1 | Cột hướng, đỉnh, trung vị nền, điểm z, `details` cho `anomalies`; khóa chống trùng sự kiện |
 | `012_forecast_evaluations.sql` | T4.2-2 | Bảng `forecast_evaluations` (MAE theo trạm, mô hình, mốc 1/6/24 giờ, 7 ngày) và view `v_forecast_evaluation_latest` |
 | `011_alert_events_kind.sql` | T7.1-1, T7.1-3 | Cột `kind`, `data_time` của `alert_events`; chỉ mục theo đăng ký và theo thiết bị |
+| `013_fire_hotspots.sql` | T10.1-2 | Bảng `fire_hotspots` (điểm cháy NASA FIRMS quanh Hà Nội, chống trùng theo nguồn, vệ tinh, giờ quét, tọa độ) |
 | `010_weather_threshold_flags.sql` | T5.3-1, T5.3-2 | Cột `threshold_flags` (JSONB) của `weather_snapshots`: cờ thời tiết vượt ngưỡng SP-04 do job `flag_weather` ghi |
 
 Kiểm thử: `bash db/tests/run.sh` (CI chạy sau migration). Các file `db/tests/test_*.sql` tự ROLLBACK, không để lại dữ liệu.

@@ -127,6 +127,26 @@ export interface Explanation {
   generated_at: string;
 }
 
+// US10.1: GET /fires
+export interface FireHotspot {
+  acqTime: string;
+  lat: number;
+  lon: number;
+  satellite: string;
+  confidence: 'low' | 'nominal' | 'high' | null;
+  frpMw: number | null;
+  distanceKm: number | null;
+}
+
+export interface FireHotspots {
+  hours: number;
+  source: string;
+  attribution: string;
+  note: string;
+  latestFetchedAt: string | null;
+  hotspots: FireHotspot[];
+}
+
 // US4.3: GET /sources/compare
 export interface ComparedSource {
   name: string;

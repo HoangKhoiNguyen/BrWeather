@@ -8,7 +8,8 @@ import time
 from datetime import datetime, timedelta
 
 from brweather_data.jobs import (
-    compute_reliability, detect_anomalies, flag_weather, forecast_pm25, ingest_hourly, store_forecast_evaluation,
+    compute_reliability, detect_anomalies, flag_weather, forecast_pm25, ingest_fires, ingest_hourly,
+    store_forecast_evaluation,
 )
 
 log = logging.getLogger("scheduler")
@@ -20,6 +21,7 @@ HOURLY_JOBS = (
     ("detect_anomalies", detect_anomalies.run),        # T5.1-1: after reliability, so flatline flags exist
     ("forecast_pm25", forecast_pm25.run),              # T3.1-3: after anomalies, so flatline hours are not used
     ("store_forecast_evaluation", store_forecast_evaluation.run),  # T4.2-2: 7-day MAE for the app (US4.2)
+    ("ingest_fires", ingest_fires.run),                # T10.1-1: NASA FIRMS hotspots around Hanoi (US10.1)
 )
 
 

@@ -32,7 +32,7 @@ docker compose up -d db migrate
 docker compose logs migrate
 ```
 
-Log của `migrate` phải kết thúc bằng `[migrate] Xong. Migration mới áp dụng: 12`. Chạy lại lệnh lần nữa thì số này là 0, vì migration chỉ áp một lần.
+Log của `migrate` phải kết thúc bằng `[migrate] Xong. Migration mới áp dụng: 13`. Chạy lại lệnh lần nữa thì số này là 0, vì migration chỉ áp một lần.
 
 Postgres mở ở `localhost:5432` (`DB_BIND_ADDR`, `DB_HOST_PORT` trong `.env`).
 
@@ -58,6 +58,7 @@ python -m brweather_data.jobs.compute_reliability         # 4. mức tin cậy m
 python -m brweather_data.jobs.detect_anomalies            # 5. bất thường PM2.5 và phân loại
 python -m brweather_data.jobs.forecast_pm25               # 6. dự báo PM2.5 24 giờ (persistence)
 python -m brweather_data.jobs.store_forecast_evaluation   # 7. MAE dự báo so với số đo (7 ngày)
+python -m brweather_data.jobs.ingest_fires                # 8. điểm cháy vệ tinh quanh Hà Nội (NASA FIRMS)
 ```
 
 Mỗi job ghi một dòng vào bảng `ingest_runs`. Một trạm lỗi không làm hỏng cả lượt; lượt đó có trạng thái `partial`, và chi tiết lỗi nằm trong cột `errors`.
@@ -71,7 +72,7 @@ docker compose up -d --build pipeline
 docker compose logs -f pipeline
 ```
 
-Service `pipeline` chạy 6 job hằng giờ (cách A, bước 2 đến 7) ngay khi khởi động, sau đó vào phút 10 mỗi giờ. Backfill vẫn chạy tay một lần:
+Service `pipeline` chạy 7 job hằng giờ (cách A, bước 2 đến 8) ngay khi khởi động, sau đó vào phút 10 mỗi giờ. Backfill vẫn chạy tay một lần:
 
 ```bash
 docker compose exec pipeline python -m brweather_data.jobs.backfill_pm25 --days 14

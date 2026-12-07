@@ -4,6 +4,7 @@ import * as mock from './mock';
 import type {
   Advice,
   Explanation,
+  FireHotspots,
   RouteConditions,
   RouteRequest,
   SourceComparison,
@@ -72,6 +73,9 @@ export const getWeather = (lat: number, lon: number): Promise<Weather> =>
 
 export const explainAnomaly = (anomalyId: number): Promise<Explanation> =>
   USE_MOCK ? Promise.resolve(mock.mockExplanation(anomalyId)) : post('/explanations', { anomalyId });
+
+export const getFires = (lat: number, lon: number, hours = 48): Promise<FireHotspots> =>
+  USE_MOCK ? Promise.resolve(mock.mockFires()) : get(`/fires?hours=${hours}&lat=${lat}&lon=${lon}`);
 
 export const compareSources = (lat: number, lon: number): Promise<SourceComparison> =>
   USE_MOCK ? Promise.resolve(mock.mockSourceComparison()) : get(`/sources/compare?lat=${lat}&lon=${lon}`);

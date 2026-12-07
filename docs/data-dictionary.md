@@ -3,7 +3,7 @@
 Kho dữ liệu là **một cơ sở dữ liệu PostgreSQL 16**, schema `public`, dùng chung cho pipeline Python (ghi) và backend Java (đọc, và ghi phần thiết bị và cảnh báo).
 
 - Cấu trúc gốc nằm ở `db/schema.sql`; các thay đổi sau đó nằm ở `db/migrations/001…012`. Cả hai được áp bằng `scripts/db/migrate.sh` (service `migrate` trong Docker).
-- Tài liệu này mô tả trạng thái **sau migration 012**. Đổi cấu trúc thì cập nhật tài liệu này trong cùng PR.
+- Tài liệu này mô tả trạng thái **sau migration 013**. Đổi cấu trúc thì cập nhật tài liệu này trong cùng PR.
 
 ## Quy ước chung
 
@@ -19,6 +19,7 @@ Kho dữ liệu là **một cơ sở dữ liệu PostgreSQL 16**, schema `public
 ## Sơ đồ quan hệ
 
 ```
+fire_hotspots (độc lập, theo tọa độ)
 stations ─┬─< air_measurements          (station_id)
           ├─< reliability_scores        (station_id)
           ├─< pm25_forecasts            (station_id)
@@ -45,6 +46,7 @@ ingest_runs ─< raw_payloads (run_id, không ràng buộc khóa ngoại)
 | `anomalies` | `detect_anomalies` (tạo hoặc kéo dài sự kiện); người rà soát đặt `reviewed` | Mỗi giờ | Backend `/anomalies`, `/explanations`, `/route-conditions` |
 | `pm25_forecasts` | `forecast_pm25` | Mỗi giờ, 24 giờ tới | Backend `/forecast`, cảnh báo sớm, chọn giờ |
 | `forecast_evaluations` | `store_forecast_evaluation` | Mỗi giờ | Backend (`forecastAccuracy` trong chi tiết trạm) |
+| `fire_hotspots` | `ingest_fires` (NASA FIRMS) | Mỗi giờ | Backend `/fires` |
 | `devices`, `alert_subscriptions` | Backend (`PUT /devices/{id}/subscriptions`) | Khi người dùng đổi | Backend `AlertService` |
 | `alert_events` | Backend `AlertService` (phút 20 mỗi giờ, và `POST …/alerts/check`) | Mỗi giờ | Backend `GET …/alerts` |
 | `ingest_runs` | Mọi job pipeline | Mỗi lượt chạy | `data_report runs`, C-06 |
@@ -204,6 +206,23 @@ Khóa chính `(station_id, model_version, horizon_hours, computed_at)`. Mỗi gi
 | `sample_count` | INTEGER | Không | Số cặp dự báo và số đo (chỉ số đo `quality_flag = 'ok'`) |
 | `sufficient` | BOOLEAN | Không | `sample_count` đạt ngưỡng tối thiểu (mặc định 6); app chỉ hiện MAE khi `TRUE` |
 | `computed_at` | TIMESTAMPTZ | Không | |
+
+### `fire_hotspots`: điểm cháy phát hiện từ vệ tinh
+
+Nguồn: NASA FIRMS, VIIRS 375 m của NOAA-20 và NOAA-21, chỉ giữ khung Hà Nội và lân cận khoảng 50 km (kinh độ 105,3–106,3, vĩ độ 20,5–21,5). Mỗi dòng là một điểm nóng vệ tinh ghi nhận, **không** phải đám cháy đã xác nhận và không phải nguyên nhân gây bụi. Khóa duy nhất `(source, satellite, acq_time, lat, lon)` chống trùng.
+
+| Cột | Kiểu | Null | Ý nghĩa |
+|---|---|---|---|
+| `id` | BIGSERIAL, khóa chính | Không | |
+| `source` | TEXT | Không | `nasa-firms` |
+| `satellite` | TEXT | Không | `NOAA-20` hoặc `NOAA-21` |
+| `acq_time` | TIMESTAMPTZ | Không | Lúc vệ tinh quét qua, UTC |
+| `lat`, `lon` | DOUBLE | Không | Tâm điểm ảnh 375 m |
+| `confidence` | TEXT | Có | `low`, `nominal` hoặc `high` theo FIRMS |
+| `frp_mw` | DOUBLE | Có | Công suất bức xạ của đám cháy, MW |
+| `daynight` | TEXT | Có | `D` (ngày) hoặc `N` (đêm) |
+| `fetched_at` | TIMESTAMPTZ | Không | Lúc pipeline lấy |
+| `raw_payload_id` | BIGINT → `raw_payloads.id` | Có | Bản thô (chỉ các điểm trong khung Hà Nội) |
 
 ### `devices`: thiết bị ẩn danh
 

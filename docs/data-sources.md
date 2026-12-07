@@ -9,7 +9,7 @@
 | Mapbox Directions API | Tuyến đường A → B (US9.1), backend gọi khi người dùng xem điều kiện trên đường | Có (`MAPBOX_ACCESS_TOKEN`) | Không lưu: chỉ dùng trong câu trả lời, không ghi vào DB | 100.000 lượt/tháng miễn phí, 300 lượt/phút (khảo sát 16/11/2026, `reports/routing_service_survey.md`). Phải ghi nguồn Mapbox ngay cạnh kết quả và nhắc tuân thủ luật giao thông (app đã có). Không có token thì backend chỉ ước lượng đường thẳng, ghi rõ "ước lượng" |
 | Google Gemini API (bậc miễn phí) | Lời giải thích bất thường (US6.1) | Có (`LLM_API_KEY`) | Lưu kết quả trong bộ nhớ đệm của backend, không lưu DB | Bậc miễn phí dùng nội dung gửi lên để cải thiện sản phẩm (`docs/llm-provider-options.md`). Chỉ gửi số đo trạm công khai và mã bất thường, **không** gửi mã thiết bị hay vị trí người dùng. Hạn mức trong backend 10/phút, 200/ngày; vượt thì dùng văn bản mẫu có nhãn |
 | OpenFreeMap (tile OpenStreetMap) | Nền bản đồ trong app | Không | App chỉ hiển thị, không lưu | Dữ liệu © OpenStreetMap contributors (ODbL); ghi nguồn trên bản đồ |
-| NASA FIRMS (VIIRS NOAA-20/21 NRT) | Lớp điểm cháy vệ tinh 375m (F10, Could) | `MAP_KEY` cho Area API (hoặc CSV vùng ĐNÁ mở) | Có, ghi nguồn NASA FIRMS/LANCE/ESDIS (CC0) | 5.000 giao dịch/10 phút mỗi `MAP_KEY`; dùng bối cảnh, không gán nguyên nhân bụi (SP-02) |
+| NASA FIRMS (VIIRS NOAA-20/21 NRT) | Lớp điểm cháy vệ tinh 375m (US10.1), job `ingest_fires` mỗi giờ, bảng `fire_hotspots` | `FIRMS_MAP_KEY` cho Area API (không bắt buộc: thiếu khóa thì đọc CSV 48 giờ vùng ĐNÁ mở rồi lọc khung Hà Nội) | Có, ghi nguồn NASA FIRMS/LANCE/ESDIS (CC0) | 5.000 giao dịch/10 phút mỗi `MAP_KEY`; dùng bối cảnh, không gán nguyên nhân bụi (SP-02) |
 
 ## Trạm OpenAQ quanh Hà Nội (kiểm tra 31/10/2026, bán kính 25 km)
 

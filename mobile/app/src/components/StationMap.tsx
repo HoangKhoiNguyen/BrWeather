@@ -2,7 +2,7 @@ import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
 import React from 'react';
 import { Dimensions, StyleSheet, Text, View } from 'react-native';
 
-import type { StationSummary } from '../api/types';
+import type { FireHotspot, StationSummary } from '../api/types';
 import type { Place } from '../location';
 import { glass, pm25Level, pmColors, text } from '../theme';
 
@@ -43,10 +43,12 @@ export function StationMap({
   stations,
   place,
   onOpen,
+  fires = [],
 }: {
   stations: StationSummary[];
   place: Place;
   onOpen: (s: StationSummary) => void;
+  fires?: FireHotspot[];
 }) {
   const view = fitView(
     [[place.lon, place.lat], ...stations.map(s => [s.lon, s.lat] as [number, number])],
@@ -63,6 +65,13 @@ export function StationMap({
               <View style={styles.meDot} />
             </View>
           </Marker>
+          {fires.map((f, i) => (
+            <Marker key={`fire-${i}`} id={`fire-${i}`} lngLat={[f.lon, f.lat]}>
+              <Text accessibilityLabel="Điểm cháy phát hiện từ vệ tinh" style={styles.fire}>
+                🔥
+              </Text>
+            </Marker>
+          ))}
           {stations.map(s => {
             const current = s.latest.status === 'ok' ? s.latest.pm25 : null;
             const level = pm25Level(current);
@@ -78,7 +87,7 @@ export function StationMap({
           })}
         </Map>
       </View>
-      <MapLegend />
+      <MapLegend withFires={fires.length > 0} />
     </View>
   );
 }
@@ -93,7 +102,7 @@ const LEGEND = [
   { label: 'Không có số mới', color: pmColors.none },
 ];
 
-function MapLegend() {
+function MapLegend({ withFires }: { withFires: boolean }) {
   return (
     <View style={styles.legend} accessibilityLabel="Chú giải màu trạm theo PM2.5">
       {LEGEND.map(l => (
@@ -102,6 +111,7 @@ function MapLegend() {
           <Text style={styles.legendText}>{l.label}</Text>
         </View>
       ))}
+      {withFires ? <Text style={styles.legendText}>🔥 Điểm cháy (vệ tinh)</Text> : null}
     </View>
   );
 }
@@ -132,6 +142,7 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   legendDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: '#FFFFFF' },
   legendText: { fontSize: 11, color: text.secondary },
+  fire: { fontSize: 16 },
   pinText: { fontSize: 13, fontWeight: '800', color: text.dark },
   me: {
     width: 22,

@@ -45,7 +45,7 @@ Cột "Mã nguồn" là trạng thái code và kiểm thử tự động. Cột 
 | US7.2 Thông báo đẩy | Should | Chưa làm | | Chuyển sau MVP |
 | US9.1 Điều kiện trên đường | Must | Xong (3–5 điểm, tóm tắt, khuyến cáo, ghi chú giới hạn) | Cần token Mapbox để có tuyến thật | **[CHỜ]** |
 | US9.2 Giờ khởi hành | Should | Xong (tối đa 3 giờ, dùng hàm chấm điểm US8.1) | | **[CHỜ]** |
-| US10.1 Điểm cháy | Could | Chưa làm (SP-02 đã chọn nguồn FIRMS) | | Chuyển sau MVP |
+| US10.1 Điểm cháy | Could | Xong (job `ingest_fires`, bảng `fire_hotspots`, API `/fires`, điểm 🔥 trên bản đồ kèm "phát hiện từ vệ tinh") | Kiểm tra trên máy chủ: job chạy được, có điểm khi có cháy | **[CHỜ]** |
 | US10.2 Cảnh báo thiên tai | Could | Chưa làm | | Chuyển sau MVP |
 
 **Tổng hợp [CHỜ]:** x/17 story Must đạt; y story Should đạt.
@@ -55,7 +55,7 @@ Cột "Mã nguồn" là trạng thái code và kiểm thử tự động. Cột 
 ```
 OpenAQ v3 ─┐                 ┌─ backend Spring Boot (Java 21) ── REST /api/v1 ── app React Native (Android)
 Open-Meteo ┼─ pipeline Python ─ PostgreSQL 16 ─┤        │                                  │
-           │  (mỗi giờ, 6 job)                 │        ├─ Gemini (lời giải thích, có hạn mức)   └─ lưu trên máy: địa điểm,
+           │  (mỗi giờ, 7 job)                 │        ├─ Gemini (lời giải thích, có hạn mức)   └─ lưu trên máy: địa điểm,
            │                                    │        └─ Mapbox Directions (tuyến đường)          nhóm nhạy cảm, mã thiết bị
            └────────── rules/*.json (quy tắc dùng chung Python ↔ Java) ─┘
 ```
@@ -66,10 +66,11 @@ Open-Meteo ┼─ pipeline Python ─ PostgreSQL 16 ─┤        │           
   3. mức tin cậy;
   4. bất thường;
   5. dự báo;
-  6. đánh giá dự báo.
+  6. đánh giá dự báo;
+  7. điểm cháy vệ tinh.
 
   Mỗi job ghi nhật ký vào `ingest_runs`, và một trạm lỗi không làm hỏng cả lượt.
-- **Kho dữ liệu:** 15 bảng, 6 view, 2 hàm; 12 migration áp tự động (`docs/data-dictionary.md`). Dự báo đã phát hành không sửa được: có trigger chặn.
+- **Kho dữ liệu:** 16 bảng, 6 view, 2 hàm; 13 migration áp tự động (`docs/data-dictionary.md`). Dự báo đã phát hành không sửa được: có trigger chặn.
 - **Backend** đọc kho và chạy cảnh báo mỗi giờ. Khuyến cáo, chọn giờ, cảnh báo và kiểm tra lời giải thích dùng chung bộ quy tắc và bộ ca kiểm thử với bản tham chiếu Python.
 - **App** có 5 tab (Không khí, Thời tiết, Chọn giờ, Đường đi, Cảnh báo) và màn Cài đặt. Không cần đăng nhập. Mã thiết bị là UUID ẩn danh, người dùng xóa được.
 - **Vận hành:** Docker Compose trên một máy ảo, truy cập qua Tailscale; sao lưu mỗi ngày (`docs/ops/c15-sao-luu-phuc-hoi.md`).
@@ -127,7 +128,7 @@ Xếp theo giá trị cho người dùng:
 1. **US7.2 Thông báo đẩy** (FCM). Hiện cảnh báo chỉ hiện khi mở app; cột `devices.push_token` đã có sẵn.
 2. **Thêm trạm, ưu tiên trạm chuẩn.** Xin quyền dữ liệu trạm quan trắc chính thức (`reports/openaq_permission_request_draft.md`). Xác minh giấy phép 4946812 và 4946813.
 3. **Dự báo:** đánh giá lại mô hình cây trên một mùa đông đầy đủ, với thời tiết dự báo theo đúng thời điểm phát hành thay cho ERA5.
-4. **US10.1 Điểm cháy** (NASA FIRMS) và **US10.2 Cảnh báo thiên tai chính thức**, khi có nguồn đạt tiêu chí.
+4. **US10.2 Cảnh báo thiên tai chính thức**: theo SP-02 chưa có nguồn đạt tiêu chí; tối đa là liên kết tới bản tin của Trung tâm Dự báo KTTV quốc gia.
 5. Lưu lời giải thích AI vào DB thay cho bộ nhớ đệm, để không gọi lại sau khi khởi động lại backend.
 6. HTTPS cố định có tên miền và giám sát (uptime, cảnh báo khi pipeline lỗi nhiều giờ).
 
