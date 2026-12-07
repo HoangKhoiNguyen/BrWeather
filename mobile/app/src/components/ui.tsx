@@ -86,10 +86,11 @@ export function Pill({ label, color, dark = true }: { label: string; color: stri
   );
 }
 
+// US4.1: "Thấp" reads as "cần kiểm tra" and never uses the red warning colour
 const RELIABILITY: Record<Reliability, { label: string; color: string }> = {
   high: { label: 'Tin cậy cao', color: pmColors.good },
-  medium: { label: 'Tin cậy TB', color: pmColors.moderate },
-  low: { label: 'Tin cậy thấp', color: pmColors.veryHigh },
+  medium: { label: 'Tin cậy trung bình', color: pmColors.moderate },
+  low: { label: 'Tin cậy thấp – cần kiểm tra', color: pmColors.none },
 };
 
 export function ReliabilityPill({ level }: { level: Reliability | null }) {
@@ -102,6 +103,14 @@ export function ReliabilityPill({ level }: { level: Reliability | null }) {
       <Text style={styles.outlineText}>{RELIABILITY[level].label}</Text>
     </View>
   );
+}
+
+/** US4.1: one plain-language line saying why the reading has this reliability level. */
+export function ReliabilityReason({ reason }: { reason: string | null }) {
+  if (!reason) {
+    return null;
+  }
+  return <Text style={styles.reliabilityReason}>{reason}</Text>;
 }
 
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
@@ -285,6 +294,7 @@ const styles = StyleSheet.create({
     backgroundColor: glass.highlight,
   },
   outlineText: { fontSize: 12, fontWeight: '600', color: text.primary },
+  reliabilityReason: { fontSize: 12, lineHeight: 17, color: text.secondary, marginTop: 8 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   chip: {
     paddingHorizontal: 16,

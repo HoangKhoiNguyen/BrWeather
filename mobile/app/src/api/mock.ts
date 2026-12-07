@@ -95,6 +95,11 @@ export function mockStations(lat: number, lon: number): StationSummary[] {
         source: 'OpenAQ',
         kind: 'observed',
         reliability: missing ? null : stale ? 'low' : s.rel,
+        reliabilityReason: missing
+          ? null
+          : stale
+            ? 'Số đo mới nhất cách đây 6 giờ nên có thể chưa phản ánh hiện tại.'
+            : 'Số đo mới, trong khoảng hợp lý và gần với các trạm lân cận.',
         status: missing ? 'missing' : stale ? 'stale' : 'ok',
       },
     };

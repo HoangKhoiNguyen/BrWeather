@@ -5,7 +5,16 @@ import { getStations } from '../api/client';
 import type { StationSummary } from '../api/types';
 import { FadeIn, PressScale, Pulse, useCountUp } from '../components/anim';
 import { StationMap } from '../components/StationMap';
-import { FarWarning, Glass, PmGauge, ReliabilityPill, SampleBanner, SectionTitle, vnTime } from '../components/ui';
+import {
+  FarWarning,
+  Glass,
+  PmGauge,
+  ReliabilityPill,
+  ReliabilityReason,
+  SampleBanner,
+  SectionTitle,
+  vnTime,
+} from '../components/ui';
 import { useLocation } from '../location';
 import { FAR_STATION_KM, PM_SCALE_NAME, glass, pm25Level, pmColors, text } from '../theme';
 
@@ -136,6 +145,7 @@ function Hero({ station, onPress }: { station: StationSummary; onPress: () => vo
           {latest.measuredAt ? ` · ${vnTime(latest.measuredAt)}` : ''}
         </Text>
       </View>
+      <ReliabilityReason reason={latest.reliabilityReason} />
     </PressScale>
   );
 }

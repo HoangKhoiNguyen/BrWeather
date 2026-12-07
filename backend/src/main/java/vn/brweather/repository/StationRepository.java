@@ -24,9 +24,11 @@ public class StationRepository {
 
     private static final String LATEST_SQL = """
             SELECT s.id, s.name, s.lat, s.lon, m.value, m.unit, m.measured_at, m.kind,
-                   (SELECT r.level FROM reliability_scores r
-                     WHERE r.station_id = s.id ORDER BY r.computed_at DESC LIMIT 1) AS reliability
+                   rl.level AS reliability,
+                   rl.details ->> 'summary' AS reliability_reason
             FROM stations s
+            -- US4.1: level and the one-line reason already written by the compute_reliability job (T4.1-4)
+            LEFT JOIN v_reliability_latest rl ON rl.station_id = s.id
             LEFT JOIN LATERAL (
                 SELECT value, unit, measured_at, kind FROM air_measurements
                 WHERE station_id = s.id AND parameter = 'pm25' AND source = 'openaq'
@@ -129,7 +131,7 @@ public class StationRepository {
         }
         StationSummary.Latest latest = new StationSummary.Latest(
                 value, rs.getString("unit"), measuredAt, "OpenAQ", rs.getString("kind"),
-                rs.getString("reliability"), status);
+                rs.getString("reliability"), rs.getString("reliability_reason"), status);
         return new StationSummary(rs.getLong("id"), rs.getString("name"),
                 rs.getDouble("lat"), rs.getDouble("lon"), 0, latest);
     }

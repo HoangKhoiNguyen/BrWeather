@@ -17,6 +17,7 @@ export interface StationSummary {
     source: string;
     kind: DataKind;
     reliability: Reliability | null;
+    reliabilityReason: string | null; // one-line reason shown under the reliability label (US4.1)
     status: DataStatus;
   };
 }

@@ -30,7 +30,11 @@ Ví dụ phần tử của `/stations`:
     "pm25": 48.2, "unit": "µg/m³",
     "measuredAt": "2026-11-10T03:00:00Z",
     "source": "OpenAQ", "kind": "observed",
-    "reliability": "high", "status": "ok"
+    "reliability": "high",
+    "reliabilityReason": "Số đo mới, trong khoảng hợp lý và gần với 2 trạm lân cận.",
+    "status": "ok"
   }
 }
 ```
+
+`reliability` (`high` / `medium` / `low`) và `reliabilityReason` lấy từ `v_reliability_latest` (`level` và `details.summary`, do job `compute_reliability` ghi sẵn, xem `docs/reliability-reasons.md`). Trạm chưa được chấm tin cậy: cả hai là `null`. App hiện `reliabilityReason` thành một dòng dưới nhãn tin cậy (US4.1).

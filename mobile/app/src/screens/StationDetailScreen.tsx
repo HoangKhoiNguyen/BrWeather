@@ -11,6 +11,7 @@ import {
   Glass,
   PmGauge,
   ReliabilityPill,
+  ReliabilityReason,
   SectionTitle,
   vnDay,
   vnTime,
@@ -63,6 +64,7 @@ export default function StationDetailScreen({ station, onBack }: { station: Stat
               {station.latest.source} · cách bạn {station.distanceKm} km
             </Text>
           </View>
+          <ReliabilityReason reason={station.latest.reliabilityReason} />
         </Glass>
       </FadeIn>
 
