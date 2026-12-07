@@ -30,3 +30,11 @@ def load_settings(require_openaq_key: bool = True) -> Settings:
         f"password={os.environ.get('POSTGRES_PASSWORD', '')}"
     )
     return Settings(openaq_api_key=key, station_ids=ids, db_dsn=dsn)
+
+
+def load_mapbox_token() -> str:
+    """Return MAPBOX_ACCESS_TOKEN from the environment / .env (used by T9.1-1 routing)."""
+    token = os.environ.get("MAPBOX_ACCESS_TOKEN", "").strip()
+    if not token:
+        raise RuntimeError("MAPBOX_ACCESS_TOKEN is not set. Add your token to .env (see .env.example).")
+    return token
