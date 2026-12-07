@@ -30,6 +30,11 @@ spec/
     ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (LLM guardrails, FCM, Routing, aqicn)
     ├── research.md                            # Tổng hợp SP-02 (FIRMS/Thiên tai), SP-03 (Routing), SP-04 (Ngưỡng thời tiết)
     └── tasks.md                               # Danh sách task Sprint 3–5 theo Phase
+└── 004-weather-threshold-flagging/            # Sprint 3 (US5.3 / #99): Đánh dấu giờ/ngày dự báo vượt ngưỡng thời tiết SP-04
+    ├── spec.md                                # Yêu cầu & Acceptance Scenarios (Given/When/Then) theo ngưỡng SP-04
+    ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check
+    ├── contracts/threshold-flags.md           # Hợp đồng JSON đầu ra cho Backend (#100) & Mobile (#101)
+    └── tasks.md                               # Danh sách task T5.3-1..3
 ```
 
 ## Quy trình làm việc theo Spec-Kit
