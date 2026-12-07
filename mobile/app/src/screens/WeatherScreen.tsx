@@ -11,6 +11,26 @@ import { STALE_HOURS, glass, isStale, skyFor, tempRamp, text, uvRamp, vnHourOf }
 
 // The API sends one decimal (e.g. 19.5); whole degrees keep the layout on one line
 const fmtDeg = (v: number | null): string => (v === null ? '–' : `${Math.round(v)}°`);
+const fmtDegC = (v: number | null): string => (v === null ? NO_DATA : `${Math.round(v)}°C`);
+const NO_DATA = 'Không có dữ liệu';
+
+/** Dew point (°C) from temperature and relative humidity, Magnus formula; null when an input is missing. */
+export function dewPointC(tempC: number | null, humidityPct: number | null): number | null {
+  if (tempC === null || humidityPct === null || humidityPct <= 0) {
+    return null;
+  }
+  const a = 17.62;
+  const b = 243.12;
+  const g = Math.log(humidityPct / 100) + (a * tempC) / (b + tempC);
+  return (b * g) / (a - g);
+}
+
+const COMPASS_POINTS = ['Bắc', 'Đông Bắc', 'Đông', 'Đông Nam', 'Nam', 'Tây Nam', 'Tây', 'Tây Bắc'];
+
+/** Wind direction (degrees the wind comes FROM, meteorological) as a Vietnamese compass point. */
+export function windFrom(deg: number): string {
+  return COMPASS_POINTS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
 
 export default function WeatherScreen() {
   const { place } = useLocation();
@@ -40,6 +60,7 @@ export default function WeatherScreen() {
   const night = skyFor(w.current.weatherCode, w.fetchedAt) === 'night';
   const today = w.daily[0];
   const stale = isStale(w.fetchedAt);
+  const dew = dewPointC(w.current.temperatureC, w.current.humidityPct);
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
@@ -49,7 +70,7 @@ export default function WeatherScreen() {
         <BigTemp value={w.current.temperatureC} />
         <Text style={styles.condition}>{weatherInfo(w.current.weatherCode, night).label}</Text>
         <Text style={styles.hiLo}>
-          C: {fmtDeg(today?.maxC ?? null)}   T: {fmtDeg(today?.minC ?? null)}   ·   Cảm giác {w.current.apparentC === null ? '–' : `${Math.round(w.current.apparentC)}°`}
+          C: {fmtDegC(today?.maxC ?? null)}   T: {fmtDegC(today?.minC ?? null)}   ·   Cảm giác {fmtDegC(w.current.apparentC)}
         </Text>
         <View style={styles.badges}>
           <View style={styles.badge}>
@@ -72,7 +93,7 @@ export default function WeatherScreen() {
       <FadeIn delay={150}>
         <Glass style={styles.noSidePad}>
           <View style={styles.padded}>
-            <SectionTitle icon="🕒">Dự báo theo giờ</SectionTitle>
+            <SectionTitle icon="🕒">Dự báo theo giờ (°C)</SectionTitle>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hours}>
             {w.hourly.map((h, i) => {
@@ -114,27 +135,40 @@ export default function WeatherScreen() {
 
       <FadeIn delay={280}>
         <Glass>
-          <SectionTitle icon="📅">Dự báo 7 ngày</SectionTitle>
+          <SectionTitle icon="📅">Dự báo 7 ngày (°C)</SectionTitle>
           <DailyList weather={w} />
         </Glass>
       </FadeIn>
 
       <FadeIn delay={400}>
         <View style={styles.tiles}>
-          <Tile icon="💧" title="Độ ẩm" value={fmt(w.current.humidityPct, '%')}>
-            <Meter ratio={(w.current.humidityPct ?? 0) / 100} ramp="linear-gradient(90deg, #8FD3FF, #3B82F6)" />
-            <Text style={styles.tileNote}>Điểm sương khoảng 19°</Text>
+          <Tile icon="💧" title="Độ ẩm" value={orNoData(w.current.humidityPct, '%')}>
+            {w.current.humidityPct !== null ? (
+              <Meter ratio={w.current.humidityPct / 100} ramp="linear-gradient(90deg, #8FD3FF, #3B82F6)" />
+            ) : null}
+            {dew !== null ? (
+              <Text style={styles.tileNote}>Điểm sương khoảng {Math.round(dew)}°C (tính từ nhiệt độ và độ ẩm)</Text>
+            ) : null}
           </Tile>
-          <Tile icon="🌬️" title="Gió" value={fmt(w.current.windKmh, ' km/h')}>
-            <Compass deg={w.current.windDirectionDeg ?? 0} />
+          <Tile icon="🌬️" title="Gió" value={orNoData(w.current.windKmh, ' km/h')}>
+            {w.current.windDirectionDeg !== null ? (
+              <>
+                <Compass deg={w.current.windDirectionDeg} />
+                <Text style={styles.tileNote}>
+                  Gió {windFrom(w.current.windDirectionDeg)} ({Math.round(w.current.windDirectionDeg)}°)
+                </Text>
+              </>
+            ) : (
+              <Text style={styles.tileNote}>Hướng gió: {NO_DATA}</Text>
+            )}
           </Tile>
-          <Tile icon="🔆" title="Chỉ số UV" value={fmt(w.current.uvIndex)}>
-            <Meter ratio={(w.current.uvIndex ?? 0) / 11} ramp={uvRamp} marker />
+          <Tile icon="🔆" title="Chỉ số UV" value={orNoData(w.current.uvIndex)}>
+            {w.current.uvIndex !== null ? <Meter ratio={w.current.uvIndex / 11} ramp={uvRamp} marker /> : null}
             <Text style={styles.tileNote}>{uvLabel(w.current.uvIndex)}</Text>
           </Tile>
-          <Tile icon="🌧️" title="Lượng mưa" value={fmt(w.current.precipitationMm, ' mm')}>
+          <Tile icon="🌧️" title="Lượng mưa" value={orNoData(w.current.precipitationMm, ' mm')}>
             <Text style={styles.tileNote}>
-              Hôm nay dự kiến {fmt(today?.precipitationMm ?? null, ' mm')}
+              Hôm nay dự kiến {today && today.precipitationMm !== null ? `${today.precipitationMm} mm` : NO_DATA.toLowerCase()}
             </Text>
           </Tile>
         </View>
@@ -145,7 +179,14 @@ export default function WeatherScreen() {
 
 function BigTemp({ value }: { value: number | null }) {
   const shown = useCountUp(value === null ? null : Math.round(value), 900);
-  return <Text style={styles.temp}>{shown}°</Text>;
+  if (value === null) {
+    return <Text style={styles.tempMissing}>{NO_DATA}</Text>;
+  }
+  return <Text style={styles.temp}>{shown}°C</Text>;
+}
+
+function orNoData(v: number | null, unit = ''): string {
+  return v === null ? NO_DATA : fmt(v, unit);
 }
 
 function DailyList({ weather }: { weather: Weather }) {
@@ -196,7 +237,7 @@ function Tile({ icon, title, value, children }: { icon: string; title: string; v
       <Text style={styles.tileTitle}>
         {icon}  {title.toUpperCase()}
       </Text>
-      <Text style={styles.tileValue}>{value}</Text>
+      <Text style={[styles.tileValue, value === NO_DATA && styles.tileValueMissing]}>{value}</Text>
       {children}
     </View>
   );
@@ -221,7 +262,9 @@ function Meter({ ratio, ramp, marker = false }: { ratio: number; ramp: string; m
 
 function Compass({ deg }: { deg: number }) {
   const grow = useGrow(500, 1400);
-  const rotate = grow.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${deg + 180}deg`] });
+  // deg is where the wind comes FROM; the arrow shows where it blows TO (deg + 180).
+  // The glyph ➤ points East (90°) unrotated, so subtract 90: rotation = deg + 180 - 90.
+  const rotate = grow.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${deg + 90}deg`] });
   return (
     <View style={styles.compass}>
       <Text style={[styles.cardinal, styles.north]}>B</Text>
@@ -262,6 +305,7 @@ const styles = StyleSheet.create({
     textShadowColor: 'rgba(0,0,0,0.18)',
     textShadowRadius: 14,
   },
+  tempMissing: { fontSize: 28, fontWeight: '300', color: text.primary, marginVertical: 24 },
   condition: { fontSize: 20, fontWeight: '600', color: text.primary },
   hiLo: { fontSize: 15, color: text.secondary, marginTop: 4 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 10, marginBottom: 10 },
@@ -324,6 +368,7 @@ const styles = StyleSheet.create({
   },
   tileTitle: { fontSize: 11, fontWeight: '700', letterSpacing: 1, color: text.faint },
   tileValue: { fontSize: 30, fontWeight: '400', color: text.primary, marginTop: 8, marginBottom: 10 },
+  tileValueMissing: { fontSize: 16, color: text.secondary },
   tileNote: { fontSize: 12, color: text.secondary, marginTop: 8 },
   meter: { height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.22)', justifyContent: 'center' },
   meterFill: { height: 6, borderRadius: 3, transformOrigin: 'left' },

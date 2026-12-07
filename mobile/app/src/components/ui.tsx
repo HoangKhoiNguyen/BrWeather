@@ -216,6 +216,9 @@ export function BarChart({
   height?: number;
   variant?: 'observed' | 'forecast';
 }) {
+  if (data.length === 0) {
+    return <Text style={styles.chartEmpty}>Không có dữ liệu</Text>;
+  }
   const max = Math.max(1, ...data.map(p => p.value ?? 0));
   const ticks = [0, Math.floor(data.length / 3), Math.floor((2 * data.length) / 3), data.length - 1];
   return (
@@ -241,6 +244,7 @@ export function BarChart({
 }
 
 const styles = StyleSheet.create({
+  chartEmpty: { fontSize: 13, color: text.secondary, paddingVertical: 24, textAlign: 'center' },
   glass: {
     backgroundColor: glass.bg,
     borderColor: glass.border,

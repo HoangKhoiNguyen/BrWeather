@@ -5,6 +5,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -27,6 +28,17 @@ public class WeatherRepository {
             FROM weather_hourly
             WHERE snapshot_id = ?
             ORDER BY valid_time
+            """;
+
+    /**
+     * Open-Meteo "current" block stored with the snapshot (migrations 001-002), read through
+     * v_weather_current_latest. Empty when that snapshot has no current block (bug #176).
+     */
+    private static final String CURRENT_SQL = """
+            SELECT valid_time, temperature_c, apparent_temperature_c, humidity_pct, precipitation_mm,
+                   weather_code, wind_speed_kmh, wind_direction_deg, uv_index
+            FROM v_weather_current_latest
+            WHERE snapshot_id = ?
             """;
 
     public record Snapshot(long id, double lat, double lon, Instant fetchedAt, String source) {
@@ -71,6 +83,21 @@ public class WeatherRepository {
                 dbl(rs, "wind_speed_kmh"),
                 dbl(rs, "wind_direction_deg"),
                 dbl(rs, "uv_index")), snapshotId);
+    }
+
+    /** The snapshot's own "current" block, as a row without precipitation probability. */
+    public Optional<HourRow> findCurrent(long snapshotId) {
+        return jdbc.query(CURRENT_SQL, (rs, i) -> new HourRow(
+                rs.getTimestamp("valid_time").toInstant(),
+                dbl(rs, "temperature_c"),
+                dbl(rs, "apparent_temperature_c"),
+                dbl(rs, "humidity_pct"),
+                dbl(rs, "precipitation_mm"),
+                null,
+                rs.getObject("weather_code") == null ? null : rs.getInt("weather_code"),
+                dbl(rs, "wind_speed_kmh"),
+                dbl(rs, "wind_direction_deg"),
+                dbl(rs, "uv_index")), snapshotId).stream().findFirst();
     }
 
     /** getDouble returns 0 for SQL NULL; the contract wants null. */
