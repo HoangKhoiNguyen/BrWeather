@@ -48,7 +48,8 @@ public class WeatherService {
 
     private Weather build(Snapshot s, double lat, double lon, Instant now) {
         List<HourRow> rows = repo.findHours(s.id());
-        HourRow cur = WeatherAggregator.current(rows, now);
+        // Prefer Open-Meteo's own "current" block (bug #176); the nearest hourly row is only a fallback
+        HourRow cur = repo.findCurrent(s.id()).orElseGet(() -> WeatherAggregator.current(rows, now));
         Weather.Current current = cur == null
                 ? new Weather.Current(null, null, null, null, null, null, null, null)
                 : new Weather.Current(cur.temperatureC(), cur.apparentC(), cur.humidityPct(), cur.precipitationMm(),

@@ -107,14 +107,19 @@ export default function StationDetailScreen({ station, onBack }: { station: Stat
 
           <FadeIn delay={440}>
             <Glass>
-              <SectionTitle icon="🧭">Bất thường gần đây</SectionTitle>
+              <SectionTitle icon="🧭">Bất thường 14 ngày qua</SectionTitle>
+              {detail.anomalies.length === 0 ? (
+                <Text style={styles.note}>Không phát hiện bất thường nào trong 14 ngày qua.</Text>
+              ) : null}
               {detail.anomalies.map(a => (
                 <View key={a.id} style={[styles.anomaly, { borderLeftColor: CATEGORY[a.category].color }]}>
                   <View style={styles.anomalyHead}>
                     <Text style={[styles.anomalyLabel, { color: CATEGORY[a.category].color }]}>
                       {CATEGORY[a.category].icon} {CATEGORY[a.category].label}
                     </Text>
-                    <Text style={styles.meta}>{vnTime(a.time)}</Text>
+                    <Text style={styles.meta}>
+                      {vnTime(a.time)} · {vnDay(a.time, true)}
+                    </Text>
                   </View>
                   <Text style={styles.body}>{a.description}</Text>
                 </View>

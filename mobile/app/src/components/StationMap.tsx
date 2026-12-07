@@ -1,15 +1,44 @@
 import { Camera, Map, Marker } from '@maplibre/maplibre-react-native';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Dimensions, StyleSheet, Text, View } from 'react-native';
 
 import type { StationSummary } from '../api/types';
 import type { Place } from '../location';
-import { glass, pm25Level, text } from '../theme';
+import { glass, pm25Level, pmColors, text } from '../theme';
 
 // OpenFreeMap serves OpenStreetMap vector tiles without an API key
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+const MAP_HEIGHT = 280;
+const MIN_ZOOM = 8;
+const MAX_ZOOM = 12.5;
 
-/** Stations coloured by PM2.5; stations without data are grey. Tapping one opens its detail (T2.2-1, T2.2-2). */
+/**
+ * Centre and zoom (Web Mercator) so every point fits in a widthPx x heightPx view with some padding.
+ * Used instead of a fixed zoom, which cut off stations far from the chosen place (bug #179).
+ */
+export function fitView(points: Array<[number, number]>, widthPx: number, heightPx: number, paddingPx = 36) {
+  const lons = points.map(p => p[0]);
+  const lats = points.map(p => p[1]);
+  const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const west = Math.min(...lons);
+  const east = Math.max(...lons);
+  const ySouth = mercY(Math.min(...lats));
+  const yNorth = mercY(Math.max(...lats));
+  const centerLat = (Math.atan(Math.sinh((ySouth + yNorth) / 2)) * 180) / Math.PI;
+  const usableW = Math.max(1, widthPx - 2 * paddingPx);
+  const usableH = Math.max(1, heightPx - 2 * paddingPx);
+  // At zoom z the world is 512 * 2^z px wide (MapLibre tiles are 512 px): 360° of longitude, 2π of Mercator y
+  const zoomLon = east > west ? Math.log2((usableW * 360) / ((east - west) * 512)) : MAX_ZOOM;
+  const zoomLat = yNorth > ySouth ? Math.log2((usableH * 2 * Math.PI) / ((yNorth - ySouth) * 512)) : MAX_ZOOM;
+  const zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoomLon, zoomLat));
+  return { center: [(west + east) / 2, centerLat] as [number, number], zoom };
+}
+
+/**
+ * Stations coloured by PM2.5. A station without a recent reading (missing or stale) is grey with "–",
+ * as US2.2 asks ("trạm không có số mới màu xám"); its last value is still shown on the detail screen.
+ * Tapping one opens its detail (T2.2-1, T2.2-2).
+ */
 export function StationMap({
   stations,
   place,
@@ -19,39 +48,67 @@ export function StationMap({
   place: Place;
   onOpen: (s: StationSummary) => void;
 }) {
+  const view = fitView(
+    [[place.lon, place.lat], ...stations.map(s => [s.lon, s.lat] as [number, number])],
+    Dimensions.get('window').width - 32,
+    MAP_HEIGHT,
+  );
   return (
-    <View style={styles.wrap}>
-      <Map style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} logo={false} compass={false} attribution>
-        <Camera center={[place.lon, place.lat]} zoom={10.4} />
-        <Marker id="place" lngLat={[place.lon, place.lat]}>
-          <View style={styles.me}>
-            <View style={styles.meDot} />
-          </View>
-        </Marker>
-        {stations.map(s => {
-          const level = pm25Level(s.latest.pm25);
-          return (
-            <Marker key={s.id} id={`station-${s.id}`} lngLat={[s.lon, s.lat]} onPress={() => onOpen(s)}>
-              <View
-                accessibilityLabel={`Trạm ${s.name}, ${s.latest.pm25 === null ? 'không có dữ liệu' : `${s.latest.pm25} microgam`}`}
-                style={[
-                  styles.pin,
-                  { backgroundColor: level.color },
-                  s.latest.status === 'stale' && styles.pinStale,
-                ]}>
-                <Text style={styles.pinText}>{s.latest.pm25 === null ? '–' : Math.round(s.latest.pm25)}</Text>
-              </View>
-            </Marker>
-          );
-        })}
-      </Map>
+    <View>
+      <View style={styles.wrap}>
+        <Map style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} logo={false} compass={false} attribution>
+          <Camera center={view.center} zoom={view.zoom} />
+          <Marker id="place" lngLat={[place.lon, place.lat]}>
+            <View style={styles.me}>
+              <View style={styles.meDot} />
+            </View>
+          </Marker>
+          {stations.map(s => {
+            const current = s.latest.status === 'ok' ? s.latest.pm25 : null;
+            const level = pm25Level(current);
+            return (
+              <Marker key={s.id} id={`station-${s.id}`} lngLat={[s.lon, s.lat]} onPress={() => onOpen(s)}>
+                <View
+                  accessibilityLabel={`Trạm ${s.name}, ${current === null ? 'không có số đo mới' : `${current} microgam`}`}
+                  style={[styles.pin, { backgroundColor: level.color }]}>
+                  <Text style={styles.pinText}>{current === null ? '–' : Math.round(current)}</Text>
+                </View>
+              </Marker>
+            );
+          })}
+        </Map>
+      </View>
+      <MapLegend />
+    </View>
+  );
+}
+
+const LEGEND = [
+  { label: 'Tốt', color: pmColors.good },
+  { label: 'Trung bình', color: pmColors.moderate },
+  { label: 'Kém', color: pmColors.high },
+  { label: 'Xấu', color: pmColors.veryHigh },
+  { label: 'Rất xấu', color: pmColors.veryBad },
+  { label: 'Nguy hại', color: pmColors.hazardous },
+  { label: 'Không có số mới', color: pmColors.none },
+];
+
+function MapLegend() {
+  return (
+    <View style={styles.legend} accessibilityLabel="Chú giải màu trạm theo PM2.5">
+      {LEGEND.map(l => (
+        <View key={l.label} style={styles.legendItem}>
+          <View style={[styles.legendDot, { backgroundColor: l.color }]} />
+          <Text style={styles.legendText}>{l.label}</Text>
+        </View>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    height: 280,
+    height: MAP_HEIGHT,
     marginHorizontal: 16,
     marginBottom: 14,
     borderRadius: 24,
@@ -71,7 +128,10 @@ const styles = StyleSheet.create({
     borderColor: '#FFFFFF',
     boxShadow: '0 2px 6px rgba(0,0,0,0.35)',
   },
-  pinStale: { opacity: 0.55 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginHorizontal: 20, marginTop: -6, marginBottom: 14 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  legendDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 1, borderColor: '#FFFFFF' },
+  legendText: { fontSize: 11, color: text.secondary },
   pinText: { fontSize: 13, fontWeight: '800', color: text.dark },
   me: {
     width: 22,
