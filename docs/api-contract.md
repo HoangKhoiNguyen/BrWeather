@@ -8,7 +8,7 @@ Mọi số liệu đều kèm `source`, `kind` (`observed` | `modelled` | `forec
 |---|---|---|---|
 | GET | `/stations?lat=&lon=` | F01 | Danh sách trạm, tọa độ, `distanceKm` tới điểm `lat`/`lon`, bản ghi PM2.5 mới nhất, độ tin cậy, trạng thái (`ok` / `stale` / `missing`); sắp xếp theo khoảng cách |
 | GET | `/stations/nearest?lat=&lon=` | F01, F11 | Trạm gần nhất và `distanceKm` |
-| GET | `/stations/{id}/detail` | F02–F04 | Gộp cho màn hình chi tiết: `history` 24 giờ, `forecast`, `forecastIssuedAt`, `modelVersion`, `anomalies`. Trạm chưa đủ dữ liệu: `forecast`, `forecastIssuedAt`, `modelVersion` là `null` |
+| GET | `/stations/{id}/detail` | F02–F04 | Gộp cho màn hình chi tiết: `history` 24 giờ, `forecast`, `forecastIssuedAt`, `modelVersion`, `anomalies` (14 ngày gần nhất; mỗi phần tử có `id`, `time` = giờ đầu, `endTime` = giờ cuối tính cả giờ đó, `category`, `description`). Trạm chưa đủ dữ liệu: `forecast`, `forecastIssuedAt`, `modelVersion` là `null` |
 | GET | `/stations/{id}/history?from=&to=` | F02 | Chuỗi PM2.5 theo giờ; giờ thiếu trả `null` |
 | GET | `/stations/{id}/forecast` | F03 | Dự báo 24 giờ, `issuedAt`, `modelVersion`, `points`. Chưa có dự báo: `available: false`, các trường còn lại `null`. Trạm không tồn tại: 404 |
 | GET | `/stations/{id}/anomalies?days=14` | F04 | Danh sách bất thường, loại `data` / `environment` / `needs_review` |

@@ -1,4 +1,5 @@
 import { fitView } from '../src/components/StationMap';
+import { markColorAt } from '../src/components/ui';
 import { dewPointC, windFrom } from '../src/screens/WeatherScreen';
 
 describe('dewPointC (bug #178: no hard-coded dew point)', () => {
@@ -49,5 +50,24 @@ describe('fitView (bug #179: every station inside the first view)', () => {
 
   test('a single point keeps the maximum zoom', () => {
     expect(fitView([[105.85, 21.03]], 360, 280).zoom).toBe(12.5);
+  });
+});
+
+describe('markColorAt (US5.1: anomaly hours marked on the chart)', () => {
+  const marks = [
+    { from: '2026-12-07T03:00:00Z', to: '2026-12-07T05:00:00Z', color: 'red' },
+    { from: '2026-12-07T09:00:00Z', to: '2026-12-07T09:00:00Z', color: 'grey' },
+  ];
+
+  test('every hour from start to end (inclusive) is marked', () => {
+    expect(markColorAt('2026-12-07T03:00:00Z', marks)).toBe('red');
+    expect(markColorAt('2026-12-07T05:00:00Z', marks)).toBe('red');
+    expect(markColorAt('2026-12-07T09:00:00Z', marks)).toBe('grey');
+  });
+
+  test('hours outside every event are not marked', () => {
+    expect(markColorAt('2026-12-07T02:00:00Z', marks)).toBeNull();
+    expect(markColorAt('2026-12-07T06:00:00Z', marks)).toBeNull();
+    expect(markColorAt('2026-12-07T06:00:00Z', [])).toBeNull();
   });
 });

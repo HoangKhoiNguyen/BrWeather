@@ -59,7 +59,7 @@ public class StationRepository {
             """;
 
     private static final String ANOMALIES_SQL = """
-            SELECT id, start_time, category, description FROM anomalies
+            SELECT id, start_time, end_time, category, description FROM anomalies
             WHERE station_id = ? AND start_time >= ?
             ORDER BY start_time DESC
             """;
@@ -113,7 +113,7 @@ public class StationRepository {
     public List<StationDetail.Anomaly> findAnomaliesSince(long stationId, Instant since) {
         return jdbc.query(ANOMALIES_SQL,
                 (rs, i) -> new StationDetail.Anomaly(rs.getLong("id"), rs.getTimestamp("start_time").toInstant(),
-                        rs.getString("category"), rs.getString("description")),
+                        rs.getTimestamp("end_time").toInstant(), rs.getString("category"), rs.getString("description")),
                 stationId, Timestamp.from(since));
     }
 

@@ -14,6 +14,7 @@ public record StationDetail(
         String modelVersion,
         List<Anomaly> anomalies) {
 
-    public record Anomaly(long id, Instant time, String category, String description) {
+    /** time = first flagged hour, endTime = last flagged hour (inclusive), both hour starts in UTC. */
+    public record Anomaly(long id, Instant time, Instant endTime, String category, String description) {
     }
 }

@@ -129,12 +129,14 @@ export function mockStationDetail(id: number): StationDetail {
       {
         id: 1,
         time: iso(now - 14 * HOUR),
+        endTime: iso(now - 12 * HOUR),
         category: 'environment',
         description: 'PM2.5 tăng nhanh trong 3 giờ, trạm lân cận cũng tăng.',
       },
       {
         id: 2,
         time: iso(now - 9 * HOUR),
+        endTime: iso(now - 9 * HOUR),
         category: 'data',
         description: 'Mất tín hiệu 2 giờ, không tính vào phân tích.',
       },

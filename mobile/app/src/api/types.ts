@@ -29,7 +29,8 @@ export interface SeriesPoint {
 
 export interface Anomaly {
   id: number;
-  time: string;
+  time: string; // first flagged hour (UTC)
+  endTime: string; // last flagged hour, inclusive (UTC)
   category: 'data' | 'environment' | 'needs_review';
   description: string;
 }

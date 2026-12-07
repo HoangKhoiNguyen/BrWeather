@@ -79,8 +79,14 @@ export default function StationDetailScreen({ station, onBack }: { station: Stat
           <FadeIn delay={200}>
             <Glass>
               <SectionTitle icon="📈">24 giờ qua</SectionTitle>
-              <BarChart data={detail.history} />
-              <Text style={styles.note}>Số đo OpenAQ · khoảng trống là giờ không có dữ liệu</Text>
+              <BarChart
+                data={detail.history}
+                marks={detail.anomalies.map(a => ({ from: a.time, to: a.endTime, color: CATEGORY[a.category].color }))}
+              />
+              <Text style={styles.note}>
+                Số đo OpenAQ · khoảng trống là giờ không có dữ liệu
+                {detail.anomalies.length > 0 ? ' · chấm màu dưới cột là giờ có bất thường (màu theo loại, xem bên dưới)' : ''}
+              </Text>
             </Glass>
           </FadeIn>
 

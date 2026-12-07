@@ -185,6 +185,20 @@ function Bar({
   );
 }
 
+/** Hours to mark under a chart (US5.1): every hour in [from, to] gets a dot of that colour. */
+export interface ChartMark {
+  from: string;
+  to: string;
+  color: string;
+}
+
+/** The colour of the first mark covering the hour starting at `time`, if any. */
+export function markColorAt(time: string, marks: ChartMark[]): string | null {
+  const t = new Date(time).getTime();
+  const hit = marks.find(m => new Date(m.from).getTime() <= t && t <= new Date(m.to).getTime());
+  return hit ? hit.color : null;
+}
+
 /** Small legend: solid bar = measured, dashed outline = forecast. */
 export function ChartLegend() {
   return (
@@ -220,10 +234,12 @@ export function BarChart({
   data,
   height = 120,
   variant = 'observed',
+  marks = [],
 }: {
   data: SeriesPoint[];
   height?: number;
   variant?: 'observed' | 'forecast';
+  marks?: ChartMark[];
 }) {
   if (data.length === 0) {
     return <Text style={styles.chartEmpty}>Không có dữ liệu</Text>;
@@ -241,6 +257,18 @@ export function BarChart({
           </View>
         ))}
       </View>
+      {marks.length > 0 ? (
+        <View style={styles.markRow} accessibilityLabel="Các giờ có bất thường được đánh dấu bằng chấm màu">
+          {data.map(p => {
+            const color = markColorAt(p.time, marks);
+            return (
+              <View key={p.time} style={styles.markSlot}>
+                {color ? <View style={[styles.markDot, { backgroundColor: color }]} /> : null}
+              </View>
+            );
+          })}
+        </View>
+      ) : null}
       <View style={styles.axis}>
         {ticks.map(i => (
           <Text key={i} style={styles.axisText}>
@@ -325,6 +353,9 @@ const styles = StyleSheet.create({
   barSlot: { flex: 1, marginHorizontal: 1.5, justifyContent: 'flex-end', height: '100%' },
   bar: { borderRadius: 4, transformOrigin: 'bottom' },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  markRow: { flexDirection: 'row', height: 10, marginTop: 4 },
+  markSlot: { flex: 1, marginHorizontal: 1.5, alignItems: 'center', justifyContent: 'center' },
+  markDot: { width: 7, height: 7, borderRadius: 4 },
   axisText: { fontSize: 11, color: text.faint },
   barForecast: { borderWidth: 1.5, borderStyle: 'dashed', backgroundColor: 'rgba(255,255,255,0.08)' },
   legend: { flexDirection: 'row', gap: 16, marginBottom: 10 },
