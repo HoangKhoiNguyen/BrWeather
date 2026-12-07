@@ -40,11 +40,16 @@ spec/
 │   ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (ẩn token, attribution Mapbox)
 │   ├── contracts/routing.md                   # Hợp đồng JSON RouteResult đầu vào cho T9.1-2 (#125)
 │   └── tasks.md                               # Danh sách task T9.1-1..2
-└── 006-forecast-evaluation/                   # Sprint 3 (US4.2 / #120): Job đánh giá MAE dự báo PM2.5 mốc 1, 6, 24h trong 7 ngày
-    ├── spec.md                                # Yêu cầu & Acceptance Scenarios cho đánh giá MAE 1/6/24h
-    ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (chỉ đối chiếu observed/ok)
-    ├── contracts/evaluation.md                # Hợp đồng JSON đầu ra cho T4.2-2 (#121) & T4.2-3 (#122)
-    └── tasks.md                               # Danh sách task T4.2-1..4
+├── 006-forecast-evaluation/                   # Sprint 3 (US4.2 / #120): Job đánh giá MAE dự báo PM2.5 mốc 1, 6, 24h trong 7 ngày
+│   ├── spec.md                                # Yêu cầu & Acceptance Scenarios cho đánh giá MAE 1/6/24h
+│   ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (chỉ đối chiếu observed/ok)
+│   ├── contracts/evaluation.md                # Hợp đồng JSON đầu ra cho T4.2-2 (#121) & T4.2-3 (#122)
+│   └── tasks.md                               # Danh sách task T4.2-1..4
+└── 007-planner-and-alert-test-suites/         # Sprint 3 (US8.1 #114 & US7.1 #119): Bộ ca kiểm thử cố định Chọn giờ & Cảnh báo
+    ├── spec.md                                # Yêu cầu & Acceptance Scenarios cho bộ ca QA cố định
+    ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (JSON trung lập ngôn ngữ + pytest)
+    ├── contracts/test-cases.md                # Hợp đồng JSON cho rules/planner_cases.json & rules/alert_cases.json
+    └── tasks.md                               # Danh sách task T701–T705 (#114 & #119)
 ```
 
 ## Quy trình làm việc theo Spec-Kit

@@ -9,8 +9,8 @@
 - [ ] T301 [C-06] Bắt đầu thử nghiệm 7 ngày pipeline chạy liên tục trên VPS chung; báo cáo tỷ lệ lượt chạy thành công ≥ 95% (`#98` — `hungw05`, phụ thuộc `#40`)
 - [x] T302 [P] [US5.3] Đánh dấu giờ/ngày trong dự báo thời tiết vượt ngưỡng từ `docs/weather-thresholds.md` (`#99` / T5.3-1 — `hungw05`; xem chi tiết tại `spec/004-weather-threshold-flagging/`)
 - [x] T303 [P] [US4.2] Viết job so sánh `pm25_forecasts` đã phát hành với số đo `air_measurements`, tính MAE mốc 1, 6, 24 giờ trong 7 ngày qua (`#120` / T4.2-1 — `hungw05`; xem chi tiết tại `spec/006-forecast-evaluation/`)
-- [ ] T304 [P] [US8.1] Triển khai bộ xếp hạng khung giờ `POST /api/v1/recommendations`, giao diện `PlannerScreen.tsx` và bộ ca kiểm thử cố định cho chọn giờ (`#114` / T8.1-6 — `hungw05`)
-- [ ] T305 [P] [US7.1] Triển khai đánh giá cảnh báo chống lặp 60 phút (`devices`, `alert_subscriptions`, `alert_events`), giao diện `AlertsScreen.tsx` và tập sự kiện kiểm thử cố định (`#119` / T7.1-5 — `hungw05`)
+- [ ] T304 [P] [US8.1] Triển khai bộ xếp hạng khung giờ `POST /api/v1/recommendations`, giao diện `PlannerScreen.tsx` và bộ ca kiểm thử cố định cho chọn giờ (`#114` / T8.1-6 — `hungw05` đã xong bộ ca QA tại `spec/007-planner-and-alert-test-suites/`)
+- [ ] T305 [P] [US7.1] Triển khai đánh giá cảnh báo chống lặp 60 phút (`devices`, `alert_subscriptions`, `alert_events`), giao diện `AlertsScreen.tsx` và tập sự kiện kiểm thử cố định (`#119` / T7.1-5 — `hungw05` đã xong tập sự kiện QA tại `spec/007-planner-and-alert-test-suites/`)
 - [ ] T306 [P] [US6.1] Triển khai `POST /api/v1/explanations` có kiểm tra mọi con số đầu ra LLM, hạn mức chi phí, fallback tự động và 30 ca kiểm thử
 - [x] T307 [P] [US9.1] Kết nối dịch vụ tính tuyến (theo kết luận `SP-03`), lấy tuyến A→B (`#124` / T9.1-1 — `hungw05`; xem chi tiết tại `spec/005-routing-directions/`)
 
