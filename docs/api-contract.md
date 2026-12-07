@@ -23,6 +23,9 @@ Mọi số liệu đều kèm `source`, `kind` (`observed` | `modelled` | `forec
 | PUT | `/devices/{deviceId}/subscriptions` | F07a, US7.1 | Body: danh sách `{id?, label, lat, lon, pm25Threshold (5–500), useForecast, enabled}`, tối đa 5. Phần tử có `id` được cập nhật, không có `id` được thêm, địa điểm không còn trong danh sách bị xóa cùng cảnh báo của nó. Trả danh sách đã lưu |
 | GET | `/devices/{deviceId}/alerts?days=7` | F07a, US7.1 | Cảnh báo đã gửi (không gồm lần bị chống lặp): `time`, `label`, `kind` (`observed` / `forecast`), `value`, `threshold`, `dataTime`, `stationName`, `reason` |
 | POST | `/devices/{deviceId}/alerts/check` | US7.1 | Kiểm tra ngay các địa điểm của thiết bị (bình thường máy chủ kiểm tra mỗi giờ, phút 20). Trả `{sent}` |
+| PUT | `/devices/{deviceId}/push-token` | US7.2 | Body `{"token": "<FCM token>"}`: bật thông báo đẩy cho thiết bị. Trả `{push: true, serverEnabled}` (`serverEnabled = false` khi máy chủ chưa cấu hình FCM) |
+| DELETE | `/devices/{deviceId}/push-token` | US7.2 | Tắt thông báo đẩy (204) |
+| POST | `/devices/{deviceId}/push-test` | US7.2 | Gửi một thông báo thử có nhãn. Trả `{result}`: `SENT`, `INVALID_TOKEN` (chưa có hoặc mã đã chết), `FAILED`, `DISABLED` |
 | DELETE | `/devices/{deviceId}` | US7.1 | Xóa thiết bị cùng địa điểm theo dõi và cảnh báo. 204 |
 
 Ví dụ phần tử của `/stations`:

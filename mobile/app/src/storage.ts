@@ -6,6 +6,7 @@ const KEYS = {
   profile: 'brweather.profile',
   places: 'brweather.savedPlaces',
   deviceId: 'brweather.deviceId',
+  push: 'brweather.push',
 } as const;
 
 export async function readJSON<T>(key: string, fallback: T): Promise<T> {

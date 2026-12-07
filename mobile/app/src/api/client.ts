@@ -104,5 +104,15 @@ export const getAlerts = async (): Promise<AlertEvent[]> =>
 export const checkAlertsNow = async (): Promise<{ sent: number }> =>
   USE_MOCK ? { sent: 0 } : post(`/devices/${await getDeviceId()}/alerts/check`, {});
 
+// US7.2: push notifications for this anonymous device
+export const registerPushToken = async (token: string): Promise<{ push: boolean; serverEnabled: boolean }> =>
+  USE_MOCK ? { push: true, serverEnabled: false } : send('PUT', `/devices/${await getDeviceId()}/push-token`, { token });
+
+export const clearPushToken = async (): Promise<void> =>
+  USE_MOCK ? undefined : send('DELETE', `/devices/${await getDeviceId()}/push-token`);
+
+export const sendPushTest = async (): Promise<{ result: 'SENT' | 'INVALID_TOKEN' | 'FAILED' | 'DISABLED' }> =>
+  USE_MOCK ? { result: 'DISABLED' } : post(`/devices/${await getDeviceId()}/push-test`, {});
+
 export const deleteDeviceData = async (): Promise<void> =>
   USE_MOCK ? undefined : send('DELETE', `/devices/${await getDeviceId()}`);

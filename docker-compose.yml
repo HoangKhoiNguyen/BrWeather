@@ -50,8 +50,11 @@ services:
       POSTGRES_PORT: "5432"
       # Quy tắc khuyến cáo, văn bản mẫu... dùng chung với pipeline (thư mục rules/ của repo)
       RULES_DIR: /app/rules
+      # US7.2: service account JSON of the Firebase project, put in ./secrets/ (never committed). Empty = no push.
+      FCM_SERVICE_ACCOUNT_FILE: ${FCM_SERVICE_ACCOUNT_FILE:-}
     volumes:
       - ./rules:/app/rules:ro
+      - ./secrets:/app/secrets:ro
     restart: unless-stopped
     ports:
       - "${API_BIND_ADDR:-0.0.0.0}:${API_HOST_PORT:-8080}:8080"

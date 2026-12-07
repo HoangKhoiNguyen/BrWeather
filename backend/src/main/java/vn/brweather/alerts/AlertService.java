@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -15,6 +16,7 @@ import org.springframework.stereotype.Service;
 import vn.brweather.model.PmForecast;
 import vn.brweather.model.SeriesPoint;
 import vn.brweather.model.StationSummary;
+import vn.brweather.push.PushSender;
 import vn.brweather.rules.RecommendationEngine;
 import vn.brweather.service.StationService;
 import vn.brweather.service.WeatherAggregator;
@@ -34,12 +36,14 @@ public class AlertService {
     private final AlertRepository repo;
     private final StationService stations;
     private final Duration dedup;
+    private final PushSender push;
 
     public AlertService(AlertRepository repo, StationService stations,
-            @Value("${brweather.alert-dedup-minutes:60}") long dedupMinutes) {
+            @Value("${brweather.alert-dedup-minutes:60}") long dedupMinutes, PushSender push) {
         this.repo = repo;
         this.stations = stations;
         this.dedup = Duration.ofMinutes(dedupMinutes);
+        this.push = push;
     }
 
     @Scheduled(cron = "0 20 * * * *")
@@ -81,9 +85,47 @@ public class AlertService {
         boolean observed = "observed".equals(d.triggerKind());
         Double value = observed ? reading.value() : peak.value();
         Instant dataTime = observed ? reading.measuredAt() : peak.time();
-        repo.insertEvent(s.id(), st.id(), value, reason(d.triggerKind(), st, value, dataTime, s.pm25Threshold()),
-                d.suppressed(), d.triggerKind(), dataTime, now);
+        String reason = reason(d.triggerKind(), st, value, dataTime, s.pm25Threshold());
+        long id = repo.insertEvent(s.id(), st.id(), value, reason, d.suppressed(), d.triggerKind(), dataTime, now);
+        if (!d.suppressed()) {
+            // US7.2: the same 60-minute deduplication applies, since only alerts that were not suppressed are pushed
+            notifyDevice(s, id, reason);
+        }
         return !d.suppressed();
+    }
+
+    /** Push one alert to the device when push is on for it; a push failure never undoes the in-app alert. */
+    void notifyDevice(AlertRepository.Row s, long alertId, String reason) {
+        if (!push.enabled()) {
+            return;
+        }
+        repo.pushToken(s.deviceId()).ifPresent(token -> {
+            PushSender.Result r = push.send(token, pushTitle(s.label()), reason,
+                    Map.of("type", "pm25_alert", "alertId", Long.toString(alertId)));
+            if (r == PushSender.Result.INVALID_TOKEN) {
+                repo.clearPushToken(s.deviceId());
+            }
+        });
+    }
+
+    static String pushTitle(String label) {
+        return "Cảnh báo PM2.5" + (label == null || label.isBlank() ? "" : ": " + label);
+    }
+
+    /** US7.2 (T7.2-4): a labelled test notification, to check a phone receives pushes with the app closed. */
+    public PushSender.Result sendTest(UUID deviceId) {
+        if (!push.enabled()) {
+            return PushSender.Result.DISABLED;
+        }
+        return repo.pushToken(deviceId).map(token -> {
+            PushSender.Result r = push.send(token, "brWeather: thông báo thử",
+                    "Đây là thông báo thử, không phải cảnh báo thật. Chạm để mở danh sách cảnh báo.",
+                    Map.of("type", "test"));
+            if (r == PushSender.Result.INVALID_TOKEN) {
+                repo.clearPushToken(deviceId);
+            }
+            return r;
+        }).orElse(PushSender.Result.INVALID_TOKEN);
     }
 
     /** Highest forecast point in (now, now + FORECAST_HOURS]; null when there is no forecast. */

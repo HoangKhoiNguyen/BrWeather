@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.brweather.alerts.AlertModels;
 import vn.brweather.alerts.AlertRepository;
 import vn.brweather.alerts.AlertService;
+import vn.brweather.push.PushSender;
 import vn.brweather.util.Geo;
 
 /**
@@ -32,10 +33,12 @@ public class DeviceController {
 
     private final AlertRepository repo;
     private final AlertService alerts;
+    private final PushSender push;
 
-    public DeviceController(AlertRepository repo, AlertService alerts) {
+    public DeviceController(AlertRepository repo, AlertService alerts, PushSender push) {
         this.repo = repo;
         this.alerts = alerts;
+        this.push = push;
     }
 
     @GetMapping("/subscriptions")
@@ -64,6 +67,30 @@ public class DeviceController {
     @PostMapping("/alerts/check")
     public Map<String, Integer> checkNow(@PathVariable UUID deviceId) {
         return Map.of("sent", alerts.checkDevice(deviceId));
+    }
+
+    /** US7.2: turn push on for this device with its FCM token. */
+    @PutMapping("/push-token")
+    public Map<String, Object> setPushToken(@PathVariable UUID deviceId, @RequestBody Map<String, String> body) {
+        String token = body == null ? null : body.get("token");
+        if (token == null || token.isBlank() || token.length() > 4096) {
+            throw new IllegalArgumentException("token is required");
+        }
+        repo.setPushToken(deviceId, token.trim());
+        return Map.of("push", true, "serverEnabled", push.enabled());
+    }
+
+    /** US7.2: turn push off for this device. */
+    @DeleteMapping("/push-token")
+    public ResponseEntity<Void> clearPushToken(@PathVariable UUID deviceId) {
+        repo.clearPushToken(deviceId);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** US7.2 (T7.2-4): send a labelled test notification to this device. */
+    @PostMapping("/push-test")
+    public Map<String, String> pushTest(@PathVariable UUID deviceId) {
+        return Map.of("result", alerts.sendTest(deviceId).name());
     }
 
     /** Delete everything stored for this device (subscriptions and alerts). */

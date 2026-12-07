@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'r
 import { SAMPLE_ONLY, checkAlertsNow, getAlerts, getSubscriptions, saveSubscriptions } from '../api/client';
 import type { AlertEvent, Subscription } from '../api/types';
 import { FadeIn, PressScale, Pulse } from '../components/anim';
+import { PushCard } from '../components/PushCard';
 import { Chip, Glass, SampleBanner, SectionTitle, vnDay, vnTime } from '../components/ui';
 import { useLocation } from '../location';
 import { glass, pm25Level, pmColors, text } from '../theme';
@@ -150,6 +151,10 @@ export default function AlertsScreen() {
           </Glass>
         </FadeIn>
       ) : null}
+
+      <FadeIn delay={250}>
+        <PushCard />
+      </FadeIn>
 
       <FadeIn delay={300}>
         <Glass>

@@ -8,6 +8,7 @@ import { FadeIn } from './src/components/anim';
 import { SkyBackground } from './src/components/sky';
 import { LocationProvider, useLocation } from './src/location';
 import { ProfileProvider } from './src/profile';
+import { initPush } from './src/push';
 import AlertsScreen from './src/screens/AlertsScreen';
 import LocationScreen from './src/screens/LocationScreen';
 import OverviewScreen from './src/screens/OverviewScreen';
@@ -71,6 +72,17 @@ function Main() {
   const [pickingPlace, setPickingPlace] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sky, setSky] = useState<SkyKind>('clear-day');
+
+  // US7.2: tapping a push notification opens the alerts tab
+  useEffect(
+    () =>
+      initPush(() => {
+        setStation(null);
+        setSettingsOpen(false);
+        setTab('alerts');
+      }),
+    [],
+  );
 
   // The whole app sits under a sky that follows the current weather and time of day
   useEffect(() => {

@@ -42,11 +42,11 @@ Cột "Mã nguồn" là trạng thái code và kiểm thử tự động. Cột 
 | US6.3 Khuyến cáo nhóm nhạy cảm | Should | Xong (12 ca) | | **[CHỜ]** |
 | US8.1 Chọn giờ ra ngoài | Must | Xong (tối đa 3 khung kèm lý do, 10 ca) | ≥ 4/5 người hoàn thành | **[CHỜ]** UAT |
 | US7.1 Cảnh báo trong app | Must | Xong (mỗi giờ, chống lặp 60 phút, tắt và xóa được, 11 ca) | | **[CHỜ]** |
-| US7.2 Thông báo đẩy | Should | Chưa làm | | Chuyển sau MVP |
+| US7.2 Thông báo đẩy | Should | Xong code (FCM HTTP v1, chỉ gửi cảnh báo không bị chống lặp, chạm mở tab Cảnh báo, nút gửi thử) | Cần dự án Firebase và kiểm thử trên máy thật (T7.2-4, `docs/push-notifications.md`) | **[CHỜ]** |
 | US9.1 Điều kiện trên đường | Must | Xong (3–5 điểm, tóm tắt, khuyến cáo, ghi chú giới hạn) | Cần token Mapbox để có tuyến thật | **[CHỜ]** |
 | US9.2 Giờ khởi hành | Should | Xong (tối đa 3 giờ, dùng hàm chấm điểm US8.1) | | **[CHỜ]** |
 | US10.1 Điểm cháy | Could | Xong (job `ingest_fires`, bảng `fire_hotspots`, API `/fires`, điểm 🔥 trên bản đồ kèm "phát hiện từ vệ tinh") | Kiểm tra trên máy chủ: job chạy được, có điểm khi có cháy | **[CHỜ]** |
-| US10.2 Cảnh báo thiên tai | Could | Chưa làm | | Chuyển sau MVP |
+| US10.2 Cảnh báo thiên tai | Could | Thu hẹp theo SP-02: liên kết tới trang cảnh báo chính thức (kttv.gov.vn, luquetsatlo.nchmf.gov.vn); app không tự tạo hay tóm tắt cảnh báo | | **[CHỜ]** PO xác nhận phạm vi thu hẹp |
 
 **Tổng hợp [CHỜ]:** x/17 story Must đạt; y story Should đạt.
 
@@ -101,9 +101,9 @@ Tóm tắt `reports/ai_evaluation_report.md` (C-19):
 
 | Hạng mục | Kết quả | Bằng chứng |
 |---|---|---|
-| Kiểm thử tự động: Python | 372 kiểm thử đạt (ngày 07/12/2026) | `pytest` trong `data-pipeline/` |
+| Kiểm thử tự động: Python | 377 kiểm thử đạt (ngày 07/12/2026) | `pytest` trong `data-pipeline/` |
 | Kiểm thử tự động: Java | **[CHỜ]** `mvn test` đầy đủ | |
-| Kiểm thử tự động: app | 29 kiểm thử, 10 bộ đạt; kiểm tra kiểu TypeScript sạch | `npx jest`, `npx tsc --noEmit` |
+| Kiểm thử tự động: app | 37 kiểm thử, 12 bộ đạt; kiểm tra kiểu TypeScript sạch | `npx jest`, `npx tsc --noEmit` |
 | Pipeline: ≥ 95% lượt chạy thành công trong 7 ngày | **[CHỜ]** | `data_report runs --hours 168` |
 | Đo tải: p95 < 2 giây với 20 người | **[CHỜ]** | `docs/qa/c14-do-tai-api.md` |
 | Sao lưu và thử phục hồi | **[CHỜ]** | `docs/ops/c15-sao-luu-phuc-hoi.md` |
@@ -125,12 +125,11 @@ Tóm tắt `reports/ai_evaluation_report.md` (C-19):
 
 Xếp theo giá trị cho người dùng:
 
-1. **US7.2 Thông báo đẩy** (FCM). Hiện cảnh báo chỉ hiện khi mở app; cột `devices.push_token` đã có sẵn.
-2. **Thêm trạm, ưu tiên trạm chuẩn.** Xin quyền dữ liệu trạm quan trắc chính thức (`reports/openaq_permission_request_draft.md`). Xác minh giấy phép 4946812 và 4946813.
-3. **Dự báo:** đánh giá lại mô hình cây trên một mùa đông đầy đủ, với thời tiết dự báo theo đúng thời điểm phát hành thay cho ERA5.
-4. **US10.2 Cảnh báo thiên tai chính thức**: theo SP-02 chưa có nguồn đạt tiêu chí; tối đa là liên kết tới bản tin của Trung tâm Dự báo KTTV quốc gia.
-5. Lưu lời giải thích AI vào DB thay cho bộ nhớ đệm, để không gọi lại sau khi khởi động lại backend.
-6. HTTPS cố định có tên miền và giám sát (uptime, cảnh báo khi pipeline lỗi nhiều giờ).
+1. **Thêm trạm, ưu tiên trạm chuẩn.** Xin quyền dữ liệu trạm quan trắc chính thức (`reports/openaq_permission_request_draft.md`). Xác minh giấy phép 4946812 và 4946813.
+2. **Dự báo:** đánh giá lại mô hình cây trên một mùa đông đầy đủ, với thời tiết dự báo theo đúng thời điểm phát hành thay cho ERA5.
+3. **US10.2 đầy đủ**: hiển thị nội dung cảnh báo chính thức khi cơ quan KTTV có API hoặc nguồn dữ liệu máy đọc được.
+4. Lưu lời giải thích AI vào DB thay cho bộ nhớ đệm, để không gọi lại sau khi khởi động lại backend.
+5. HTTPS cố định có tên miền và giám sát (uptime, cảnh báo khi pipeline lỗi nhiều giờ).
 
 ## 7. Bài học
 

@@ -118,14 +118,33 @@ public class AlertRepository {
                 Timestamp.class, subscriptionId)).map(Timestamp::toInstant);
     }
 
-    public void insertEvent(long subscriptionId, Long stationId, Double value, String reason, boolean suppressed,
+    /** @return the new alert's id */
+    public long insertEvent(long subscriptionId, Long stationId, Double value, String reason, boolean suppressed,
             String kind, Instant dataTime, Instant createdAt) {
-        jdbc.update("""
+        return jdbc.queryForObject("""
                 INSERT INTO alert_events (subscription_id, created_at, station_id, value, reason, suppressed, kind,
                                           data_time)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                """, subscriptionId, Timestamp.from(createdAt), stationId, value, reason, suppressed, kind,
+                RETURNING id
+                """, Long.class, subscriptionId, Timestamp.from(createdAt), stationId, value, reason, suppressed, kind,
                 dataTime == null ? null : Timestamp.from(dataTime));
+    }
+
+    /** US7.2: the device's push token, or empty when push is off for it. */
+    public Optional<String> pushToken(UUID deviceId) {
+        return jdbc.query("SELECT push_token FROM devices WHERE device_id = ? AND push_token IS NOT NULL",
+                (rs, i) -> rs.getString("push_token"), deviceId).stream().findFirst();
+    }
+
+    /** US7.2: turn push on for a device (creates the anonymous device when needed). */
+    public void setPushToken(UUID deviceId, String token) {
+        ensureDevice(deviceId);
+        jdbc.update("UPDATE devices SET push_token = ? WHERE device_id = ?", token, deviceId);
+    }
+
+    /** US7.2: turn push off for a device. */
+    public void clearPushToken(UUID deviceId) {
+        jdbc.update("UPDATE devices SET push_token = NULL WHERE device_id = ?", deviceId);
     }
 
     public Optional<Reading> latestReading(long stationId) {

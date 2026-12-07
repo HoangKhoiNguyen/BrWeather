@@ -25,7 +25,11 @@ export const RELEASE_API_BASE_URL = 'https://<địa-chỉ-ở-trên>/api/v1';
 
 Lệnh build release **tự dừng** nếu file này còn `CHANGE-ME`. Kiểm tra địa chỉ trên trình duyệt điện thoại trước khi build: `https://<địa-chỉ>/api/v1/stations?lat=21.03&lon=105.85` phải trả JSON.
 
-### 1.2 Khóa ký (upload key)
+### 1.2 Thông báo đẩy (nếu dùng)
+
+Chép `google-services.json` của dự án Firebase vào `mobile/app/android/app/` trước khi build, và cài thư viện như `docs/push-notifications.md` mục 1. Thiếu file thì APK vẫn build được, nhưng thông báo đẩy báo "chưa cấu hình".
+
+### 1.3 Khóa ký (upload key)
 
 Chỉ một người giữ khóa, ví dụ người phụ trách FE. Mất khóa thì không phát hành bản cập nhật đè lên bản đã cài được; người dùng phải gỡ app rồi cài lại.
 
@@ -70,7 +74,7 @@ Mỗi lần phát hành bản mới, tăng phiên bản trong `android/app/build
 Kiểm tra chữ ký và phiên bản. `apksigner` nằm trong `Android/Sdk/build-tools/<phiên bản>/`:
 
 ```bash
-apksigner verify --print-certs app-release.apk   # phải là CN bạn nhập ở 1.2, không phải "Android Debug"
+apksigner verify --print-certs app-release.apk   # phải là CN bạn nhập ở 1.3, không phải "Android Debug"
 ```
 
 ## 3. Cài trên máy chưa từng cài (người thử làm theo)

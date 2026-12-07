@@ -60,6 +60,7 @@ OpenAQ (số đo trạm), Open-Meteo Weather và Air Quality (thời tiết, d�
 | `docs/data-dictionary.md` | Từ điển dữ liệu: bảng, cột, view, luồng ghi (C-18) |
 | `docs/api-contract.md` | Hợp đồng REST API |
 | `docs/release-apk.md` | Đóng gói APK đã ký và cài trên máy mới (C-16) |
+| `docs/push-notifications.md` | Cấu hình Firebase và kiểm thử thông báo đẩy (US7.2) |
 | `docs/ops/c15-sao-luu-phuc-hoi.md` | Sao lưu, thử phục hồi, phục hồi khi có sự cố (C-15) |
 | `docs/qa/c14-do-tai-api.md` | Đo tải API, script `scripts/loadtest/api_load.py` (C-14) |
 | `docs/qa/c08-kich-ban-uat.md` | Kịch bản UAT 5 luồng |

@@ -232,7 +232,7 @@ Không có tài khoản, tên, email hay số điện thoại. Mã thiết bị 
 |---|---|---|---|
 | `device_id` | UUID, khóa chính | Không | |
 | `created_at` | TIMESTAMPTZ | Không | |
-| `push_token` | TEXT | Có | Mã nhận thông báo đẩy (US7.2); hiện chưa dùng |
+| `push_token` | TEXT | Có | Mã nhận thông báo đẩy FCM (US7.2). NULL = thông báo đẩy tắt. Backend xóa khi FCM báo mã đã chết |
 
 ### `alert_subscriptions`: địa điểm theo dõi
 

@@ -4,6 +4,7 @@ import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, View } from 
 import { getWeather } from '../api/client';
 import type { Weather, WeatherFlag } from '../api/types';
 import { FadeIn, useCountUp, useGrow } from '../components/anim';
+import { OfficialWarningsCard } from '../components/OfficialWarningsCard';
 import { WeatherHeroIcon } from '../components/sky';
 import { Glass, SampleBanner, SectionTitle, fmt, vnDay, vnTime, weatherInfo } from '../components/ui';
 import { useLocation } from '../location';
@@ -184,6 +185,10 @@ export default function WeatherScreen() {
             </Text>
           </Tile>
         </View>
+      </FadeIn>
+
+      <FadeIn delay={600}>
+        <OfficialWarningsCard />
       </FadeIn>
     </ScrollView>
   );
