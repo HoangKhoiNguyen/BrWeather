@@ -82,6 +82,11 @@ public class StationService {
         return Optional.of(new StationHistory(stationId, days, "µg/m³", "OpenAQ", "observed", points));
     }
 
+    /** Anomalies of a station that started since {@code since} (route conditions, US9.1). */
+    public List<StationDetail.Anomaly> anomaliesSince(long stationId, Instant since) {
+        return repo.findAnomaliesSince(stationId, since);
+    }
+
     /** History (last 24 h, null gaps), forecast and recent anomalies; empty when the station does not exist. */
     public Optional<StationDetail> detail(long stationId) {
         Optional<PmForecast> fc = forecast(stationId);

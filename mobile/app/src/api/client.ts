@@ -3,6 +3,8 @@ import * as mock from './mock';
 import type {
   Advice,
   Explanation,
+  RouteConditions,
+  RouteRequest,
   AlertEvent,
   RecommendationRequest,
   RecommendationResult,
@@ -68,6 +70,9 @@ export const getWeather = (lat: number, lon: number): Promise<Weather> =>
 
 export const explainAnomaly = (anomalyId: number): Promise<Explanation> =>
   USE_MOCK ? Promise.resolve(mock.mockExplanation(anomalyId)) : post('/explanations', { anomalyId });
+
+export const getRouteConditions = (req: RouteRequest): Promise<RouteConditions> =>
+  USE_MOCK ? Promise.resolve(mock.mockRouteConditions(req)) : post('/route-conditions', req);
 
 export const getAdvice = (lat: number, lon: number, profile: string | null): Promise<Advice> =>
   USE_MOCK

@@ -12,18 +12,20 @@ import AlertsScreen from './src/screens/AlertsScreen';
 import LocationScreen from './src/screens/LocationScreen';
 import OverviewScreen from './src/screens/OverviewScreen';
 import PlannerScreen from './src/screens/PlannerScreen';
+import RouteScreen from './src/screens/RouteScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import StationDetailScreen from './src/screens/StationDetailScreen';
 import WeatherScreen from './src/screens/WeatherScreen';
 import { glass, skyFor, text } from './src/theme';
 import type { SkyKind } from './src/theme';
 
-type Tab = 'overview' | 'weather' | 'planner' | 'alerts';
+type Tab = 'overview' | 'weather' | 'planner' | 'route' | 'alerts';
 
 const TABS: Array<{ id: Tab; label: string; icon: string }> = [
   { id: 'overview', label: 'Không khí', icon: '🌫️' },
   { id: 'weather', label: 'Thời tiết', icon: '⛅' },
   { id: 'planner', label: 'Chọn giờ', icon: '🏃' },
+  { id: 'route', label: 'Đường đi', icon: '🛵' },
   { id: 'alerts', label: 'Cảnh báo', icon: '🔔' },
 ];
 
@@ -129,6 +131,8 @@ function Main() {
             <WeatherScreen />
           ) : tab === 'planner' ? (
             <PlannerScreen />
+          ) : tab === 'route' ? (
+            <RouteScreen />
           ) : (
             <AlertsScreen />
           )}

@@ -3,6 +3,8 @@ import { distanceKm } from '../location';
 import type {
   Advice,
   Explanation,
+  RouteConditions,
+  RouteRequest,
   AlertEvent,
   RecommendationRequest,
   RecommendationResult,
@@ -180,6 +182,37 @@ export function mockExplanation(anomalyId: number): Explanation {
     model: 'template-v1',
     issues: [],
     generated_at: new Date().toISOString(),
+  };
+}
+
+export function mockRouteConditions(req: RouteRequest): RouteConditions {
+  const start = new Date(req.departAt).getTime();
+  const points = [0, 1, 2].map(i => {
+    const t = start + i * 10 * 60 * 1000;
+    const lat = req.from.lat + ((req.to.lat - req.from.lat) * i) / 2;
+    const lon = req.from.lon + ((req.to.lon - req.from.lon) * i) / 2;
+    return {
+      index: i,
+      label: i === 0 ? req.from.label : i === 2 ? req.to.label : 'Điểm 2 trên tuyến',
+      lat,
+      lon,
+      passAt: iso(t),
+      weather: {
+        time: iso(Math.floor(t / HOUR) * HOUR), temperatureC: temperatureAt(t), precipitationProbPct: rainAt(t),
+        precipitationMm: 0, windKmh: 8, windDirectionDeg: 90, weatherCode: codeAt(t), flags: [],
+      },
+      air: { stationId: 1, stationName: 'Trạm mẫu', distanceKm: 1.5, value: 45, measuredAt: iso(currentHour()), status: 'ok' as const, forecastAtPass: 48 },
+      anomalies: [],
+    };
+  });
+  return {
+    route: { source: 'Ước lượng đường thẳng', profile: req.profile, distanceKm: 6.5, durationMin: 20, estimated: true, attribution: null,
+      safetyNotice: 'Thông tin tuyến chỉ mang tính tham khảo; luôn tuân thủ biển báo, luật giao thông và điều kiện thực tế.' },
+    departAt: req.departAt,
+    points,
+    summary: { text: 'Tuyến khoảng 6,5 km, đi khoảng 20 phút (ước lượng). PM2.5 cao nhất dọc tuyến khoảng 48 µg/m³.', recommendations: [], missingTopics: [], disclaimer: 'Khuyến cáo chung, không thay thế tư vấn y tế.' },
+    departures: [],
+    note: 'Chỉ là điều kiện tại vài điểm trên tuyến, không chính xác theo từng đoạn phố.',
   };
 }
 

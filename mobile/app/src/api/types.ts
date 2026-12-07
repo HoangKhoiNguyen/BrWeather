@@ -127,6 +127,58 @@ export interface Explanation {
   generated_at: string;
 }
 
+// US9.1 / US9.2: POST /route-conditions
+export interface RoutePlace {
+  lat: number;
+  lon: number;
+  label: string;
+}
+
+export interface RouteRequest {
+  from: RoutePlace;
+  to: RoutePlace;
+  departAt: string; // ISO UTC
+  profile: 'driving' | 'cycling' | 'walking';
+  windowStartHour?: number | null; // US9.2: suggest departures within this window (Vietnam time)
+  windowEndHour?: number | null;
+}
+
+export interface RoutePoint {
+  index: number;
+  label: string;
+  lat: number;
+  lon: number;
+  passAt: string;
+  weather: WeatherHour | null;
+  air: {
+    stationId: number | null;
+    stationName: string | null;
+    distanceKm: number | null;
+    value: number | null;
+    measuredAt: string | null;
+    status: DataStatus;
+    forecastAtPass: number | null;
+  };
+  anomalies: Array<{ id: number; time: string; category: Anomaly['category']; description: string }>;
+}
+
+export interface RouteConditions {
+  route: {
+    source: string;
+    profile: string;
+    distanceKm: number;
+    durationMin: number;
+    estimated: boolean;
+    attribution: string | null;
+    safetyNotice: string;
+  };
+  departAt: string;
+  points: RoutePoint[];
+  summary: { text: string; recommendations: AdviceItem[]; missingTopics: string[]; disclaimer: string };
+  departures: Array<{ departAt: string; arriveAt: string; score: number; reason: string }>;
+  note: string;
+}
+
 // US6.2 / US6.3: GET /advice
 export interface AdviceItem {
   id: string;
