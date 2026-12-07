@@ -104,6 +104,19 @@ export interface Weather {
   daily: WeatherDay[];
 }
 
+// US6.1: POST /explanations (rules/explanation_output.schema.json)
+export interface Explanation {
+  schema_version: string;
+  anomaly_id: number;
+  text: string;
+  fallback: boolean;
+  fallback_reason: 'llm_disabled' | 'llm_error' | 'quota_exceeded' | 'validation_failed' | null;
+  label: string | null; // "Văn bản mẫu" when fallback
+  model: string;
+  issues: string[];
+  generated_at: string;
+}
+
 // US6.2 / US6.3: GET /advice
 export interface AdviceItem {
   id: string;

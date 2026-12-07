@@ -1,7 +1,11 @@
 # Lời giải thích bất thường bằng AI (US6.1)
 
 Task: T6.1-2 (#103) schema, T6.1-3 (#104) văn bản mẫu, T6.1-5 (#106) kiểm tra con số, T6.1-6 (#107) 30 ca kiểm thử. Người làm: kiennt.
-Phần backend gọi LLM là T6.1-4 (#105, nguyenhk); phần app là T6.1-7 (#108).
+Phần backend gọi LLM là T6.1-4 (#105); phần app là T6.1-7 (#108).
+
+**Backend (đã làm):** `backend/src/main/java/vn/brweather/explain/`: `ExplanationRules` (bản Java của bản tham chiếu Python, chạy lại đủ 30 ca trong `ExplanationRulesTest`), `ExplanationInputs` (dựng đầu vào từ bảng `anomalies`), `GeminiClient` (gọi Gemini, khóa ở header, chờ tối đa 10 giây), `QuotaGuard` (10 lượt/phút, 200 lượt/ngày), `ExplanationService` (cache theo `anomaly_id` + `updated_at`). Cấu hình: `LLM_ENABLED=true`, `LLM_API_KEY`, `LLM_MODEL` (mặc định `gemini-flash-lite-latest`, kiểm tra lại tên mô hình trên ai.google.dev), `LLM_PER_MINUTE`, `LLM_PER_DAY`. Chưa bật hoặc chưa có khóa thì luôn trả văn bản mẫu có nhãn.
+
+**App (đã làm):** nút "Vì sao? Giải thích" dưới mỗi bất thường ở màn chi tiết trạm (`components/AnomalyExplanation.tsx`).
 
 | File | Nội dung |
 |---|---|

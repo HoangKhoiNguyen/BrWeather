@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { getStationDetail, getStationHistory } from '../api/client';
 import type { Anomaly, SeriesPoint, StationDetail, StationSummary } from '../api/types';
 import { FadeIn, PressScale, useCountUp } from '../components/anim';
+import { AnomalyExplanation } from '../components/AnomalyExplanation';
 import {
   BarChart,
   ChartLegend,
@@ -168,6 +169,7 @@ export default function StationDetailScreen({ station, onBack }: { station: Stat
                     </Text>
                   </View>
                   <Text style={styles.body}>{a.description}</Text>
+                  <AnomalyExplanation anomalyId={a.id} />
                 </View>
               ))}
             </Glass>

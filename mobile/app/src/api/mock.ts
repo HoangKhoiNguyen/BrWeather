@@ -2,6 +2,7 @@
 import { distanceKm } from '../location';
 import type {
   Advice,
+  Explanation,
   AlertEvent,
   RecommendationRequest,
   RecommendationResult,
@@ -155,6 +156,20 @@ export function mockStationHistory(id: number, days: 1 | 3 | 7): StationHistory 
     points.push({ time: iso(t), value: k % 37 === 9 ? null : pm25At(t, base) });
   }
   return { stationId: id, days, unit: 'µg/m³', source: 'OpenAQ', kind: 'observed', points };
+}
+
+export function mockExplanation(anomalyId: number): Explanation {
+  return {
+    schema_version: 'explanation-output/1',
+    anomaly_id: anomalyId,
+    text: 'Tại trạm mẫu, PM2.5 tăng bất thường trong 3 giờ liền. Có trạm lân cận cũng ghi nhận thay đổi cùng chiều. Vì vậy nhiều khả năng đây là biến động thật của không khí trong khu vực. Dữ liệu hiện có không cho biết nguồn gây ra biến động.',
+    fallback: true,
+    fallback_reason: 'llm_disabled',
+    label: 'Văn bản mẫu',
+    model: 'template-v1',
+    issues: [],
+    generated_at: new Date().toISOString(),
+  };
 }
 
 export function mockAdvice(profile: string | null): Advice {

@@ -64,6 +64,14 @@ public class StationRepository {
             ORDER BY start_time DESC
             """;
 
+    /** One anomaly with its station name and details, for the explanation input (US6.1). */
+    private static final String ANOMALY_SQL = """
+            SELECT a.id, a.station_id, s.name, a.start_time, a.end_time, a.peak_time, a.peak_value,
+                   a.baseline_value, a.category, a.direction, a.details::text AS details, a.updated_at
+            FROM anomalies a JOIN stations s ON s.id = a.station_id
+            WHERE a.id = ?
+            """;
+
     private final JdbcTemplate jdbc;
     private final Duration staleAfter;
 
@@ -115,6 +123,35 @@ public class StationRepository {
                 (rs, i) -> new StationDetail.Anomaly(rs.getLong("id"), rs.getTimestamp("start_time").toInstant(),
                         rs.getTimestamp("end_time").toInstant(), rs.getString("category"), rs.getString("description")),
                 stationId, Timestamp.from(since));
+    }
+
+    public Optional<vn.brweather.explain.ExplanationInputs.AnomalyRow> findAnomalyForExplanation(long id) {
+        return jdbc.query(ANOMALY_SQL, (rs, i) -> new vn.brweather.explain.ExplanationInputs.AnomalyRow(
+                rs.getLong("id"), rs.getLong("station_id"), rs.getString("name"),
+                instant(rs, "start_time"), instant(rs, "end_time"), instant(rs, "peak_time"),
+                dbl(rs, "peak_value"), dbl(rs, "baseline_value"), rs.getString("category"), rs.getString("direction"),
+                details(rs.getString("details")), instant(rs, "updated_at")), id).stream().findFirst();
+    }
+
+    private static Instant instant(ResultSet rs, String col) throws SQLException {
+        Timestamp t = rs.getTimestamp(col);
+        return t == null ? null : t.toInstant();
+    }
+
+    private static Double dbl(ResultSet rs, String col) throws SQLException {
+        double v = rs.getDouble(col);
+        return rs.wasNull() ? null : v;
+    }
+
+    private static Map<String, Object> details(String json) {
+        if (json == null) {
+            return Map.of();
+        }
+        try {
+            return vn.brweather.rules.JsonValues.toMap(new com.fasterxml.jackson.databind.ObjectMapper().readTree(json));
+        } catch (Exception e) {
+            return Map.of();
+        }
     }
 
     private StationSummary map(ResultSet rs, Instant now) throws SQLException {

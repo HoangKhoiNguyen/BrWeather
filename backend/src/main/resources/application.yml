@@ -19,5 +19,9 @@ brweather:
   alert-dedup-minutes: 60
   llm:
     api-key: ${LLM_API_KEY:}
-    # When the key is empty, explanations use fixed templates
+    # When disabled or the key is empty, explanations use the labelled templates (rules/explanation_templates.json)
     enabled: ${LLM_ENABLED:false}
+    # Gemini model id; check the current name on ai.google.dev before the demo (docs/llm-provider-options.md)
+    model: ${LLM_MODEL:gemini-flash-lite-latest}
+    per-minute: ${LLM_PER_MINUTE:10}
+    per-day: ${LLM_PER_DAY:200}
