@@ -14,10 +14,13 @@ Mọi số liệu đều kèm `source`, `kind` (`observed` | `modelled` | `forec
 | GET | `/stations/{id}/anomalies?days=14` | F04 | Danh sách bất thường, loại `data` / `environment` / `needs_review` |
 | GET | `/weather?lat=&lon=` | F09 | Hiện tại, 24 giờ, 7 ngày; `source`, `kind` (luôn `modelled` với Open-Meteo), `fetchedAt` (cũng là thời điểm phát hành dự báo), `validTime`. App gắn nhãn "cũ" khi `fetchedAt` quá 3 giờ. Chi tiết trường ở mục "Thời tiết" bên dưới |
 | GET | `/advice?lat=&lon=&profile=` | US6.2, US6.3 | Khuyến cáo theo bộ quy tắc `rules/recommendation_rules.json` (+ `recommendation_rules_sensitive.json` khi có `profile` = `elderly` / `child` / `cardio_respiratory`). Trả `recommendations[]` (`id`, `topic`, `message`, `evidence` = số liệu dẫn tới, `sources`), `missingTopics`, `inputs` (đầu vào đã dùng, `null` = không có dữ liệu), `station` (trạm gần nhất dùng cho PM2.5), `weatherIssuedAt`, `disclaimer`. `profile` lạ: 400. `profile` không được lưu |
-| POST | `/recommendations` | F06 | Body: `durationMinutes`, `windowStartHour`, `windowEndHour` (giờ Việt Nam, ngày mai), sau này thêm `lat`, `lon`. Trả `options` (tối đa 3 khung giờ, lý do), `explanation`, `usedFallback` |
+| POST | `/recommendations` | F06, US8.1 | Body: `lat`, `lon`, `durationMinutes` (15–480), `windowStartHour`, `windowEndHour` (giờ Việt Nam; khung nằm trong 24 giờ tới: hôm nay nếu chưa hết, đang diễn ra thì tính từ giờ hiện tại, không thì ngày mai; qua nửa đêm được). Trả `options` (tối đa 3: `start`, `end`, `pm25`, `rainPct`, `temperatureC`, `reason`), `explanation`, `usedFallback`, `emptyReason` + `message` khi không có khung hợp lệ, `stationName`, `stationDistanceKm`, `pm25IssuedAt`, `weatherIssuedAt`. Cách chấm điểm: `rules/planner_cases.json`, `planner/PlannerEngine.java` |
 | POST | `/explanations` | F05, US6.1 | Body `{"anomalyId": 123}`. Trả đúng `rules/explanation_output.schema.json`: `text` (3–4 câu), `fallback` (true = văn bản mẫu, app hiện nhãn `label` = "Văn bản mẫu"), `fallback_reason` (`llm_disabled` / `llm_error` / `quota_exceeded` / `validation_failed`), `model`, `issues`, `generated_at`. Bất thường không tồn tại: 404. Xem `docs/explanations.md` |
-| PUT | `/devices/{deviceId}/subscriptions` | F07a | Địa điểm theo dõi và ngưỡng của thiết bị ẩn danh |
-| GET | `/devices/{deviceId}/alerts` | F07a | Cảnh báo đã sinh, kèm lý do |
+| GET | `/devices/{deviceId}/subscriptions` | F07a, US7.1 | Địa điểm theo dõi của thiết bị ẩn danh (`deviceId` = UUID do app tạo, lưu trên máy) |
+| PUT | `/devices/{deviceId}/subscriptions` | F07a, US7.1 | Body: danh sách `{id?, label, lat, lon, pm25Threshold (5–500), useForecast, enabled}`, tối đa 5. Phần tử có `id` được cập nhật, không có `id` được thêm, địa điểm không còn trong danh sách bị xóa cùng cảnh báo của nó. Trả danh sách đã lưu |
+| GET | `/devices/{deviceId}/alerts?days=7` | F07a, US7.1 | Cảnh báo đã gửi (không gồm lần bị chống lặp): `time`, `label`, `kind` (`observed` / `forecast`), `value`, `threshold`, `dataTime`, `stationName`, `reason` |
+| POST | `/devices/{deviceId}/alerts/check` | US7.1 | Kiểm tra ngay các địa điểm của thiết bị (bình thường máy chủ kiểm tra mỗi giờ, phút 20). Trả `{sent}` |
+| DELETE | `/devices/{deviceId}` | US7.1 | Xóa thiết bị cùng địa điểm theo dõi và cảnh báo. 204 |
 
 Ví dụ phần tử của `/stations`:
 
@@ -47,3 +50,9 @@ Ví dụ phần tử của `/stations`:
 - `hourly[]` (24 giờ từ giờ hiện tại): `time`, `temperatureC`, `precipitationProbPct` (khả năng mưa, xác suất), `precipitationMm` (lượng mưa), `windKmh`, `windDirectionDeg` (hướng gió **thổi tới từ**, độ), `weatherCode` (WMO), `flags`.
 - `daily[]` (tối đa 7 ngày theo **lịch giờ Việt Nam**): `date`, `maxC`, `minC`, `precipitationMm` (tổng), `precipitationProbMaxPct` (cao nhất trong ngày), `weatherCode` (mã xấu nhất trong ngày), `sunrise`, `sunset` (ISO UTC, ghép theo ngày giờ Việt Nam), `flags`. Open-Meteo lưu `weather_daily` theo ngày UTC nên cao/thấp, tổng mưa và khả năng mưa được tính lại từ dữ liệu theo giờ; khi đối chiếu với `v_weather_daily_latest` sẽ lệch nhẹ ở mép ngày.
 - `flags[]`: cờ vượt ngưỡng SP-04 (`docs/weather-thresholds.md`) do job `flag_weather` tính và lưu ở `weather_snapshots.threshold_flags` (migration 010). Mỗi cờ: `code`, `label`, `threshold`, `note`. Danh sách rỗng khi không vượt ngưỡng hoặc snapshot chưa được tính. App ghi rõ "Theo dự báo của Open-Meteo … Không phải cảnh báo thiên tai chính thức".
+
+## Cảnh báo (US7.1)
+
+- Máy chủ kiểm tra mỗi giờ (phút 20, sau lượt pipeline phút 10) mọi địa điểm đang bật: trạm gần nhất, số đo mới nhất (chất lượng `ok`, không cũ quá 3 giờ) **lớn hơn hẳn** ngưỡng thì báo loại `observed`; nếu không và bật cảnh báo sớm thì xét giá trị dự báo cao nhất trong 6 giờ tới (`forecast`).
+- Chống lặp: lần vượt ngưỡng cách lần đã gửi gần nhất của cùng địa điểm dưới 60 phút được lưu với `suppressed = true` và không hiện trong app. Logic và bảng ca: `alerts/AlertEvaluator.java`, `rules/alert_cases.json`.
+- Mỗi cảnh báo có câu lý do nêu trạm, khoảng cách, giá trị, giờ và ngưỡng; cảnh báo theo dự báo ghi rõ "Đây là dự báo, có thể sai".

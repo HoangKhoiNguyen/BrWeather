@@ -283,8 +283,8 @@ export function mockRecommendations(req: RecommendationRequest): RecommendationR
 
 export function mockSubscriptions(): Subscription[] {
   return [
-    { id: 1, label: 'Nhà - Cầu Giấy', pm25Threshold: 50, useForecast: true, enabled: true },
-    { id: 2, label: 'Công ty - Thanh Xuân', pm25Threshold: 80, useForecast: false, enabled: false },
+    { id: 1, label: 'Nhà - Cầu Giấy', lat: 21.0362, lon: 105.7906, pm25Threshold: 50, useForecast: true, enabled: true },
+    { id: 2, label: 'Công ty - Thanh Xuân', lat: 20.9938, lon: 105.8148, pm25Threshold: 80, useForecast: false, enabled: false },
   ];
 }
 

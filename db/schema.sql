@@ -157,7 +157,10 @@ CREATE TABLE IF NOT EXISTS alert_events (
     station_id       BIGINT REFERENCES stations(id),
     value            DOUBLE PRECISION,
     reason           TEXT NOT NULL,
-    suppressed       BOOLEAN NOT NULL DEFAULT FALSE   -- duplicate within 60 minutes
+    suppressed       BOOLEAN NOT NULL DEFAULT FALSE,  -- duplicate within 60 minutes
+    -- migration 011: 'observed' | 'forecast', and the hour of the reading / forecast that crossed the threshold
+    kind             TEXT,
+    data_time        TIMESTAMPTZ
 );
 
 -- Pipeline run log (F00): success rate and debugging

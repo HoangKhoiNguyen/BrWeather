@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { deleteDeviceData } from '../api/client';
 import { FadeIn, PressScale } from '../components/anim';
 import { Glass, SectionTitle } from '../components/ui';
 import { PROFILES, useProfile } from '../profile';
@@ -49,14 +50,19 @@ export default function SettingsScreen({ onDone }: { onDone: () => void }) {
         <Glass>
           <SectionTitle icon="🗑️">Dữ liệu trên máy</SectionTitle>
           <Text style={styles.meta}>
-            Gồm nhóm nhạy cảm, địa điểm đã lưu và mã thiết bị ẩn danh dùng cho cảnh báo.
+            Gồm nhóm nhạy cảm, địa điểm đã lưu, mã thiết bị ẩn danh, cùng các địa điểm theo dõi và cảnh báo đã lưu
+            trên máy chủ cho mã đó.
           </Text>
           <PressScale
             onPress={() => {
-              clearAll().then(() => {
-                setProfile(null);
-                setCleared(true);
-              });
+              // Server side first (watched places and alerts of this device id), then the phone
+              deleteDeviceData()
+                .catch(() => {})
+                .then(clearAll)
+                .then(() => {
+                  setProfile(null);
+                  setCleared(true);
+                });
             }}
             accessibilityLabel="Xóa dữ liệu trên máy"
             style={styles.clear}>

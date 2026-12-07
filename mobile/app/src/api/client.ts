@@ -1,3 +1,4 @@
+import { getDeviceId } from '../storage';
 import * as mock from './mock';
 import type {
   Advice,
@@ -15,18 +16,15 @@ import type {
 // Android emulator reaches the host machine at 10.0.2.2
 const BASE_URL = 'http://10.0.2.2:8080/api/v1';
 
-// true: use sample data in api/mock.ts. false: call the backend (stations, detail and weather are served
-// since backend Sprint 1; recommendations, subscriptions and alerts are not yet).
+// true: use sample data in api/mock.ts (shows the sample banner). false: call the backend for everything.
 export const USE_MOCK = false;
 
-// The backend does not serve these yet, so they stay on sample data (and show the sample banner)
-export const SAMPLE_ONLY = { recommendations: true, alerts: true };
+// Kept for screens that show the sample banner per feature; every feature is served by the backend now
+export const SAMPLE_ONLY = { recommendations: USE_MOCK, alerts: USE_MOCK };
 
 // Fail instead of spinning forever when the backend is down or unreachable
 const TIMEOUT_MS = 10000;
 
-// Placeholder until the app generates and stores its own anonymous id (F07a, F11)
-const DEVICE_ID = '00000000-0000-0000-0000-000000000000';
 
 async function get<T>(path: string): Promise<T> {
   const ctrl = new AbortController();
@@ -38,17 +36,22 @@ async function get<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+async function send<T>(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown): Promise<T> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   const res = await fetch(`${BASE_URL}${path}`, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+    body: body === undefined ? undefined : JSON.stringify(body),
+    signal: ctrl.signal,
+  }).finally(() => clearTimeout(timer));
   if (!res.ok) {
     throw new Error(`API ${path} failed with ${res.status}`);
   }
-  return (await res.json()) as T;
+  return (res.status === 204 ? undefined : await res.json()) as T;
 }
+
+const post = <T>(path: string, body: unknown) => send<T>('POST', path, body);
 
 // Stations come back sorted by distance from the chosen place
 export const getStations = (lat: number, lon: number): Promise<StationSummary[]> =>
@@ -72,14 +75,20 @@ export const getAdvice = (lat: number, lon: number, profile: string | null): Pro
     : get(`/advice?lat=${lat}&lon=${lon}${profile ? `&profile=${profile}` : ''}`);
 
 export const getRecommendations = (req: RecommendationRequest): Promise<RecommendationResult> =>
-  USE_MOCK || SAMPLE_ONLY.recommendations
-    ? Promise.resolve(mock.mockRecommendations(req))
-    : post('/recommendations', req);
+  USE_MOCK ? Promise.resolve(mock.mockRecommendations(req)) : post('/recommendations', req);
 
-export const getSubscriptions = (): Promise<Subscription[]> =>
-  USE_MOCK || SAMPLE_ONLY.alerts
-    ? Promise.resolve(mock.mockSubscriptions())
-    : get(`/devices/${DEVICE_ID}/subscriptions`);
+// US7.1: everything is keyed by the anonymous device id kept on the phone (storage.ts)
+export const getSubscriptions = async (): Promise<Subscription[]> =>
+  USE_MOCK ? mock.mockSubscriptions() : get(`/devices/${await getDeviceId()}/subscriptions`);
 
-export const getAlerts = (): Promise<AlertEvent[]> =>
-  USE_MOCK || SAMPLE_ONLY.alerts ? Promise.resolve(mock.mockAlerts()) : get(`/devices/${DEVICE_ID}/alerts`);
+export const saveSubscriptions = async (subs: Subscription[]): Promise<Subscription[]> =>
+  USE_MOCK ? subs : send('PUT', `/devices/${await getDeviceId()}/subscriptions`, subs);
+
+export const getAlerts = async (): Promise<AlertEvent[]> =>
+  USE_MOCK ? mock.mockAlerts() : get(`/devices/${await getDeviceId()}/alerts?days=7`);
+
+export const checkAlertsNow = async (): Promise<{ sent: number }> =>
+  USE_MOCK ? { sent: 0 } : post(`/devices/${await getDeviceId()}/alerts/check`, {});
+
+export const deleteDeviceData = async (): Promise<void> =>
+  USE_MOCK ? undefined : send('DELETE', `/devices/${await getDeviceId()}`);

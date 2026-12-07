@@ -5,6 +5,7 @@ import { SAMPLE_ONLY, getRecommendations } from '../api/client';
 import type { Recommendation, RecommendationResult } from '../api/types';
 import { FadeIn } from '../components/anim';
 import { Chip, Glass, SampleBanner, SectionTitle, vnTime } from '../components/ui';
+import { useLocation } from '../location';
 import { glass, pm25Level, text } from '../theme';
 
 const DURATIONS = [30, 45, 60, 90];
@@ -16,14 +17,24 @@ const WINDOWS = [
 ];
 
 export default function PlannerScreen() {
+  const { place } = useLocation();
   const [duration, setDuration] = useState(45);
   const [windowIndex, setWindowIndex] = useState(0);
   const [result, setResult] = useState<RecommendationResult | null>(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     const w = WINDOWS[windowIndex];
-    getRecommendations({ durationMinutes: duration, windowStartHour: w.start, windowEndHour: w.end }).then(setResult);
-  }, [duration, windowIndex]);
+    setError(false);
+    setResult(null);
+    getRecommendations({
+      lat: place.lat,
+      lon: place.lon,
+      durationMinutes: duration,
+      windowStartHour: w.start,
+      windowEndHour: w.end,
+    }).then(setResult, () => setError(true));
+  }, [duration, windowIndex, place]);
 
   const runKey = `${duration}-${windowIndex}`;
 
@@ -31,7 +42,9 @@ export default function PlannerScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <FadeIn style={styles.header}>
         <Text style={styles.title}>Chọn giờ ra ngoài</Text>
-        <Text style={styles.subtitle}>Ngày mai · xét bụi mịn, khả năng mưa và nhiệt độ</Text>
+        <Text style={styles.subtitle}>
+          {place.label} · trong 24 giờ tới · xét bụi mịn, khả năng mưa và nhiệt độ
+        </Text>
         <SampleBanner sample={SAMPLE_ONLY.recommendations} />
       </FadeIn>
 
@@ -53,6 +66,19 @@ export default function PlannerScreen() {
         </Glass>
       </FadeIn>
 
+      {error ? (
+        <Glass>
+          <Text style={styles.body}>Không tải được gợi ý. Kiểm tra kết nối rồi thử lại.</Text>
+        </Glass>
+      ) : null}
+
+      {result && result.options.length === 0 ? (
+        <Glass>
+          <Text style={styles.body}>{result.message ?? 'Chưa có khung giờ phù hợp.'}</Text>
+          <Text style={styles.note}>App không đề xuất khi thiếu dữ liệu bụi mịn hoặc thời tiết cho cả thời lượng.</Text>
+        </Glass>
+      ) : null}
+
       {result?.options.map((o, i) => (
         <FadeIn key={`${runKey}-${o.start}`} delay={80 + i * 110}>
           <Option option={o} best={i === 0} rank={i + 1} />
@@ -64,6 +90,11 @@ export default function PlannerScreen() {
           <Glass style={styles.ai}>
             <Text style={styles.aiTitle}>✨ Giải thích{result.usedFallback ? ' · văn bản mẫu' : ' · AI'}</Text>
             <Text style={styles.body}>{result.explanation}</Text>
+            {result.options[0]?.reason ? <Text style={styles.note}>Lựa chọn 1: {result.options[0].reason}</Text> : null}
+            <Text style={styles.note}>
+              {result.stationName ? `PM2.5 dự báo của trạm ${result.stationName} (${result.stationDistanceKm} km). ` : ''}
+              Mưa và nhiệt độ theo dự báo Open-Meteo.
+            </Text>
           </Glass>
         </FadeIn>
       ) : null}
@@ -139,4 +170,5 @@ const styles = StyleSheet.create({
   ai: { borderColor: 'rgba(143,211,255,0.5)' },
   aiTitle: { fontSize: 13, fontWeight: '800', color: '#8FD3FF', marginBottom: 6 },
   body: { fontSize: 15, lineHeight: 22, color: text.primary },
+  note: { fontSize: 11, lineHeight: 16, color: text.faint, marginTop: 8 },
 });

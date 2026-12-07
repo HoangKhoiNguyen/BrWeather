@@ -137,8 +137,10 @@ export interface Advice {
 }
 
 export interface RecommendationRequest {
+  lat: number;
+  lon: number;
   durationMinutes: number;
-  windowStartHour: number;
+  windowStartHour: number; // Vietnam time, the window lies within the next 24 hours
   windowEndHour: number;
 }
 
@@ -155,11 +157,21 @@ export interface RecommendationResult {
   options: Recommendation[];
   explanation: string;
   usedFallback: boolean;
+  // set when there is no option: duration_exceeds_window | no_complete_window, with the reason to show
+  emptyReason?: string | null;
+  message?: string | null;
+  stationName?: string | null;
+  stationDistanceKm?: number | null;
+  pm25IssuedAt?: string | null;
+  weatherIssuedAt?: string | null;
 }
 
+// US7.1: a watched place of this (anonymous) device; id is null until saved
 export interface Subscription {
-  id: number;
+  id: number | null;
   label: string;
+  lat: number;
+  lon: number;
   pm25Threshold: number;
   useForecast: boolean;
   enabled: boolean;
@@ -167,8 +179,13 @@ export interface Subscription {
 
 export interface AlertEvent {
   id: number;
+  subscriptionId?: number;
   time: string;
   label: string;
+  kind?: 'observed' | 'forecast' | null;
   value: number;
+  threshold?: number | null;
+  dataTime?: string | null;
+  stationName?: string | null;
   reason: string;
 }
