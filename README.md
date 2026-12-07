@@ -37,7 +37,7 @@
    python -m brweather_data.jobs.backfill_pm25 --days 14  # lịch sử PM2.5
    python -m brweather_data.jobs.data_report runs         # xem lượt chạy (cũng có: weather, pm25)
    ```
-   Chi tiết các job dữ liệu và cách kiểm tra: `docs/data-tasks-sprint1-2.md`, `docs/sprint2-tasks.md`.
+   Đủ các bước theo đúng thứ tự (gồm `flag_weather`, `store_forecast_evaluation`) và cách kiểm tra kết quả: `docs/pipeline-rerun.md`.
 5. Chạy app: xem `mobile/README.md`.
 
 ## Quy ước làm việc
@@ -50,3 +50,19 @@
 ## Nguồn dữ liệu
 
 OpenAQ (số đo trạm), Open-Meteo Weather và Air Quality (thời tiết, dữ liệu mô hình). Chi tiết và điều khoản: `docs/data-sources.md`. App phải ghi nguồn cho mọi số liệu hiển thị.
+
+## Tài liệu bàn giao
+
+| Tài liệu | Nội dung |
+|---|---|
+| `docs/pipeline-rerun.md` | Chạy lại pipeline từ đầu, kiểm tra kết quả, sự cố thường gặp (C-17) |
+| `docs/data-sources.md` | Nguồn dữ liệu, điều khoản, ghi nguồn, khóa (C-17) |
+| `docs/data-dictionary.md` | Từ điển dữ liệu: bảng, cột, view, luồng ghi (C-18) |
+| `docs/api-contract.md` | Hợp đồng REST API |
+| `docs/release-apk.md` | Đóng gói APK đã ký và cài trên máy mới (C-16) |
+| `docs/ops/c15-sao-luu-phuc-hoi.md` | Sao lưu, thử phục hồi, phục hồi khi có sự cố (C-15) |
+| `docs/qa/c14-do-tai-api.md` | Đo tải API, script `scripts/loadtest/api_load.py` (C-14) |
+| `docs/qa/c08-kich-ban-uat.md` | Kịch bản UAT 5 luồng |
+| `reports/ai_evaluation_report.md` | Đánh giá AI: dự báo, bất thường, lời giải thích (C-19) |
+| `reports/final_report.md` | Báo cáo cuối (C-20) |
+

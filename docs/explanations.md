@@ -71,6 +71,6 @@ App hiển thị nhãn **"Văn bản mẫu"** (trường `label`) mỗi khi `fal
 
 Khi có LLM thật (T6.1-4), lấy kết quả "30/30" theo 3 bước:
 
-1. Gửi 30 đầu vào qua `POST /explanations` với cache tắt.
-2. Ghi mỗi kết quả thành một dòng `{"case_id": "E01", "text": "..."}` trong file `outputs.jsonl`.
+1. Điền `LLM_API_KEY` (và `LLM_MODEL` nếu khác mặc định) vào `.env`, rồi chạy `python -m brweather_data.jobs.run_explanation_cases --out outputs.jsonl`. Job gửi 30 đầu vào tới Gemini với đúng prompt, nhiệt độ và giới hạn độ dài của backend, nhưng không qua cache hay văn bản mẫu. Mỗi lần gọi cách nhau 6,5 giây; cả lượt mất khoảng 3,5 phút và tốn 30 trong 200 lượt/ngày. (`POST /explanations` chỉ nhận `anomalyId` của sự kiện thật, nên không dùng được cho 30 ca.)
+2. Mỗi kết quả là một dòng `{"case_id": "E01", "text": "..."}` trong `outputs.jsonl`; ca gọi lỗi có `"text": null` và bị tính là không đạt.
 3. Chạy `python -m brweather_data.explanations outputs.jsonl` để in kết quả từng ca và tổng `x/30 passed`. Dán kết quả vào issue #107 và báo cáo C-19.

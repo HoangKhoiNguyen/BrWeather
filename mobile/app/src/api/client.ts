@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config';
 import { getDeviceId } from '../storage';
 import * as mock from './mock';
 import type {
@@ -15,8 +16,8 @@ import type {
   Weather,
 } from './types';
 
-// Android emulator reaches the host machine at 10.0.2.2
-const BASE_URL = 'http://10.0.2.2:8080/api/v1';
+// Emulator (debug) or the team server (release APK): see src/config.ts
+const BASE_URL = API_BASE_URL;
 
 // true: use sample data in api/mock.ts (shows the sample banner). false: call the backend for everything.
 export const USE_MOCK = false;
