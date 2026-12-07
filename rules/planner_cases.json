@@ -1,0 +1,132 @@
+{
+  "note": "T8.1-6 (#114): bộ ca kiểm thử cố định cho tính năng chọn giờ ra ngoài (US8.1). Chạy tự động tại data-pipeline/tests/test_planner_cases.py; backend/analytics (#109, #110, #111) có thể dùng lại đúng bảng này.",
+  "cases": [
+    {
+      "case_id": "clean_morning_beats_rainy_or_polluted_slots",
+      "description": "Khung sáng ít bụi, mát và khô thắng khung trưa nóng bụi và khung chiều mưa lớn",
+      "request": { "duration_hours": 1, "window_start_hour": 6, "window_end_hour": 12 },
+      "slots": [
+        { "hour": 6,  "pm25": 20.0, "rain_prob_pct": 10.0, "temperature_c": 24.0 },
+        { "hour": 7,  "pm25": 28.0, "rain_prob_pct": 15.0, "temperature_c": 26.0 },
+        { "hour": 8,  "pm25": 45.0, "rain_prob_pct": 20.0, "temperature_c": 29.0 },
+        { "hour": 9,  "pm25": 95.0, "rain_prob_pct": 10.0, "temperature_c": 36.0 },
+        { "hour": 10, "pm25": 35.0, "rain_prob_pct": 85.0, "temperature_c": 27.0 },
+        { "hour": 11, "pm25": 110.0, "rain_prob_pct": 70.0, "temperature_c": 37.0 }
+      ],
+      "expected_top_start_hours": [6, 7, 8],
+      "expected_empty_reason": null
+    },
+    {
+      "case_id": "max_three_options_returned",
+      "description": "Có 6 khung hợp lệ nhưng chỉ trả tối đa 3 lựa chọn tốt nhất",
+      "request": { "duration_hours": 1, "window_start_hour": 6, "window_end_hour": 12 },
+      "slots": [
+        { "hour": 6,  "pm25": 50.0, "rain_prob_pct": 10.0, "temperature_c": 24.0 },
+        { "hour": 7,  "pm25": 15.0, "rain_prob_pct": 5.0,  "temperature_c": 24.0 },
+        { "hour": 8,  "pm25": 25.0, "rain_prob_pct": 5.0,  "temperature_c": 25.0 },
+        { "hour": 9,  "pm25": 35.0, "rain_prob_pct": 5.0,  "temperature_c": 26.0 },
+        { "hour": 10, "pm25": 40.0, "rain_prob_pct": 5.0,  "temperature_c": 26.0 },
+        { "hour": 11, "pm25": 20.0, "rain_prob_pct": 5.0,  "temperature_c": 24.0 }
+      ],
+      "expected_top_start_hours": [7, 11, 8],
+      "expected_empty_reason": null
+    },
+    {
+      "case_id": "null_pm25_slot_excluded_not_zero",
+      "description": "Giờ có pm25=null phải bị loại hoàn toàn, không được coi là 0 µg/m³ để đứng nhất",
+      "request": { "duration_hours": 1, "window_start_hour": 7, "window_end_hour": 10 },
+      "slots": [
+        { "hour": 7, "pm25": null, "rain_prob_pct": 0.0,  "temperature_c": 24.0 },
+        { "hour": 8, "pm25": 42.0, "rain_prob_pct": 10.0, "temperature_c": 26.0 },
+        { "hour": 9, "pm25": 60.0, "rain_prob_pct": 10.0, "temperature_c": 27.0 }
+      ],
+      "expected_top_start_hours": [8, 9],
+      "expected_empty_reason": null
+    },
+    {
+      "case_id": "null_weather_slot_excluded",
+      "description": "Giờ thiếu rain_prob_pct hoặc temperature_c phải bị loại",
+      "request": { "duration_hours": 1, "window_start_hour": 7, "window_end_hour": 10 },
+      "slots": [
+        { "hour": 7, "pm25": 15.0, "rain_prob_pct": null, "temperature_c": 24.0 },
+        { "hour": 8, "pm25": 15.0, "rain_prob_pct": 5.0,  "temperature_c": null },
+        { "hour": 9, "pm25": 35.0, "rain_prob_pct": 20.0, "temperature_c": 26.0 }
+      ],
+      "expected_top_start_hours": [9],
+      "expected_empty_reason": null
+    },
+    {
+      "case_id": "zero_values_are_valid_real_data",
+      "description": "pm25=0 và rain_prob_pct=0 là số liệu thật hợp lệ, không bị loại như null",
+      "request": { "duration_hours": 1, "window_start_hour": 6, "window_end_hour": 8 },
+      "slots": [
+        { "hour": 6, "pm25": 0.0,  "rain_prob_pct": 0.0,  "temperature_c": 24.0 },
+        { "hour": 7, "pm25": 30.0, "rain_prob_pct": 20.0, "temperature_c": 25.0 }
+      ],
+      "expected_top_start_hours": [6, 7],
+      "expected_empty_reason": null
+    },
+    {
+      "case_id": "multi_hour_duration_requires_all_hours_complete",
+      "description": "Thời lượng 2 giờ: khung 7–9h thiếu giờ 8 bị loại; chỉ khung 9–11h và 10–12h hợp lệ",
+      "request": { "duration_hours": 2, "window_start_hour": 7, "window_end_hour": 12 },
+      "slots": [
+        { "hour": 7,  "pm25": 10.0, "rain_prob_pct": 0.0,  "temperature_c": 24.0 },
+        { "hour": 8,  "pm25": null, "rain_prob_pct": 0.0,  "temperature_c": 24.0 },
+        { "hour": 9,  "pm25": 30.0, "rain_prob_pct": 10.0, "temperature_c": 26.0 },
+        { "hour": 10, "pm25": 25.0, "rain_prob_pct": 10.0, "temperature_c": 25.0 },
+        { "hour": 11, "pm25": 55.0, "rain_prob_pct": 40.0, "temperature_c": 29.0 }
+      ],
+      "expected_top_start_hours": [9, 10],
+      "expected_empty_reason": null
+    },
+    {
+      "case_id": "multi_hour_scores_entire_duration_not_just_start",
+      "description": "Khung 2 giờ: 6–8h có giờ 7 mưa 90% và bụi 120 nên thua khung 8–10h ổn định cả 2 giờ",
+      "request": { "duration_hours": 2, "window_start_hour": 6, "window_end_hour": 10 },
+      "slots": [
+        { "hour": 6, "pm25": 10.0,  "rain_prob_pct": 0.0,  "temperature_c": 24.0 },
+        { "hour": 7, "pm25": 120.0, "rain_prob_pct": 90.0, "temperature_c": 35.0 },
+        { "hour": 8, "pm25": 25.0,  "rain_prob_pct": 10.0, "temperature_c": 25.0 },
+        { "hour": 9, "pm25": 28.0,  "rain_prob_pct": 10.0, "temperature_c": 26.0 }
+      ],
+      "expected_top_start_hours": [8, 6, 7],
+      "expected_empty_reason": null
+    },
+    {
+      "case_id": "all_slots_missing_returns_empty_with_reason",
+      "description": "Tất cả giờ đều thiếu dữ liệu -> trả rỗng kèm lý do rõ ràng",
+      "request": { "duration_hours": 1, "window_start_hour": 8, "window_end_hour": 11 },
+      "slots": [
+        { "hour": 8,  "pm25": null, "rain_prob_pct": 10.0, "temperature_c": 25.0 },
+        { "hour": 9,  "pm25": 25.0, "rain_prob_pct": null, "temperature_c": 25.0 },
+        { "hour": 10, "pm25": 25.0, "rain_prob_pct": 10.0, "temperature_c": null }
+      ],
+      "expected_top_start_hours": [],
+      "expected_empty_reason": "no_complete_window"
+    },
+    {
+      "case_id": "duration_exceeds_window_returns_empty",
+      "description": "Thời lượng 4 giờ lớn hơn khoảng rảnh 2 giờ -> trả rỗng kèm lý do",
+      "request": { "duration_hours": 4, "window_start_hour": 8, "window_end_hour": 10 },
+      "slots": [
+        { "hour": 8, "pm25": 20.0, "rain_prob_pct": 0.0, "temperature_c": 24.0 },
+        { "hour": 9, "pm25": 20.0, "rain_prob_pct": 0.0, "temperature_c": 24.0 }
+      ],
+      "expected_top_start_hours": [],
+      "expected_empty_reason": "duration_exceeds_window"
+    },
+    {
+      "case_id": "missing_gap_hour_in_middle_of_window",
+      "description": "Giờ 9 hoàn toàn vắng mặt trong mảng đầu vào -> các khung 2 giờ chứa giờ 9 bị loại",
+      "request": { "duration_hours": 2, "window_start_hour": 8, "window_end_hour": 12 },
+      "slots": [
+        { "hour": 8,  "pm25": 20.0, "rain_prob_pct": 5.0, "temperature_c": 24.0 },
+        { "hour": 10, "pm25": 22.0, "rain_prob_pct": 5.0, "temperature_c": 24.0 },
+        { "hour": 11, "pm25": 24.0, "rain_prob_pct": 5.0, "temperature_c": 25.0 }
+      ],
+      "expected_top_start_hours": [10],
+      "expected_empty_reason": null
+    }
+  ]
+}
