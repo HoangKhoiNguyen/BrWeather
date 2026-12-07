@@ -25,16 +25,21 @@ spec/
 │   ├── research.md                            # Căn cứ thuật toán Robust Z-score, 5 quy tắc phân loại, QĐ 18/2021, QCVN 05:2023, WHO
 │   ├── quickstart.md                          # Hướng dẫn backfill, tính độ tin cậy, phát hiện bất thường và chạy pytest
 │   └── tasks.md                               # Danh sách task Sprint 2 theo Phase
-└── 003-planner-alerts-ai-and-routing/         # Giai đoạn 3 (Sprint 3–5): Chọn giờ ra ngoài, AI giải thích, Cảnh báo/Push, Tuyến đường, Điểm cháy
-    ├── spec.md                                # Đặc tả US4.2, US4.3, US5.3, US6.1, US6.3, US7.1–7.2, US8.1, US9.1–9.2, US10.1–10.2
-    ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (LLM guardrails, FCM, Routing, aqicn)
-    ├── research.md                            # Tổng hợp SP-02 (FIRMS/Thiên tai), SP-03 (Routing), SP-04 (Ngưỡng thời tiết)
-    └── tasks.md                               # Danh sách task Sprint 3–5 theo Phase
-└── 004-weather-threshold-flagging/            # Sprint 3 (US5.3 / #99): Đánh dấu giờ/ngày dự báo vượt ngưỡng thời tiết SP-04
-    ├── spec.md                                # Yêu cầu & Acceptance Scenarios (Given/When/Then) theo ngưỡng SP-04
-    ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check
-    ├── contracts/threshold-flags.md           # Hợp đồng JSON đầu ra cho Backend (#100) & Mobile (#101)
-    └── tasks.md                               # Danh sách task T5.3-1..3
+├── 003-planner-alerts-ai-and-routing/         # Giai đoạn 3 (Sprint 3–5): Chọn giờ ra ngoài, AI giải thích, Cảnh báo/Push, Tuyến đường, Điểm cháy
+│   ├── spec.md                                # Đặc tả US4.2, US4.3, US5.3, US6.1, US6.3, US7.1–7.2, US8.1, US9.1–9.2, US10.1–10.2
+│   ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (LLM guardrails, FCM, Routing, aqicn)
+│   ├── research.md                            # Tổng hợp SP-02 (FIRMS/Thiên tai), SP-03 (Routing), SP-04 (Ngưỡng thời tiết)
+│   └── tasks.md                               # Danh sách task Sprint 3–5 theo Phase
+├── 004-weather-threshold-flagging/            # Sprint 3 (US5.3 / #99): Đánh dấu giờ/ngày dự báo vượt ngưỡng thời tiết SP-04
+│   ├── spec.md                                # Yêu cầu & Acceptance Scenarios (Given/When/Then) theo ngưỡng SP-04
+│   ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check
+│   ├── contracts/threshold-flags.md           # Hợp đồng JSON đầu ra cho Backend (#100) & Mobile (#101)
+│   └── tasks.md                               # Danh sách task T5.3-1..3
+└── 005-routing-directions/                    # Sprint 3 (US9.1 / #124): Kết nối Mapbox Directions API lấy tuyến A→B
+    ├── spec.md                                # Yêu cầu & Acceptance Scenarios cho dịch vụ tính tuyến A→B
+    ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (ẩn token, attribution Mapbox)
+    ├── contracts/routing.md                   # Hợp đồng JSON RouteResult đầu vào cho T9.1-2 (#125)
+    └── tasks.md                               # Danh sách task T9.1-1..2
 ```
 
 ## Quy trình làm việc theo Spec-Kit
