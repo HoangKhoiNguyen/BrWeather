@@ -3,6 +3,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 
 import { getStations } from '../api/client';
 import type { StationSummary } from '../api/types';
+import { AdviceCard } from '../components/AdviceCard';
 import { FadeIn, PressScale, Pulse, useCountUp } from '../components/anim';
 import { StationMap } from '../components/StationMap';
 import {
@@ -21,9 +22,11 @@ import { FAR_STATION_KM, PM_SCALE_NAME, glass, pm25Level, pmColors, text } from 
 export default function OverviewScreen({
   onOpen,
   onPickPlace,
+  onOpenSettings,
 }: {
   onOpen: (s: StationSummary) => void;
   onPickPlace: () => void;
+  onOpenSettings: () => void;
 }) {
   const { place } = useLocation();
   const [stations, setStations] = useState<StationSummary[] | null>(null);
@@ -81,16 +84,9 @@ export default function OverviewScreen({
         </FadeIn>
       ) : null}
 
-      {nearest ? (
+      {stations ? (
         <FadeIn delay={240}>
-          <Glass>
-            <SectionTitle icon="✨">Tóm tắt</SectionTitle>
-            <Text style={styles.body}>
-              Không khí quanh bạn ở mức <Text style={styles.bold}>{pm25Level(nearest.latest.pm25).label.toLowerCase()}</Text>.{' '}
-              {pm25Level(nearest.latest.pm25).advice}
-            </Text>
-            <Text style={styles.note}>Văn bản mẫu · sau này do AI tạo từ số liệu đã kiểm tra</Text>
-          </Glass>
+          <AdviceCard onOpenSettings={onOpenSettings} />
         </FadeIn>
       ) : null}
 

@@ -4,7 +4,8 @@
 
 - Quy tắc, máy đọc được: `rules/recommendation_rules.json`. Đây là nguồn duy nhất cho cả backend lẫn pipeline.
 - Bảng ca kiểm thử: `rules/recommendation_cases.json` (27 ca). Chạy tự động bằng `data-pipeline/tests/test_recommendations.py`.
-- Bộ đánh giá tham chiếu: `data-pipeline/src/brweather_data/recommendations.py`. Bộ máy thật ở backend là việc của nguyenhk (T6.2-2), chỉ cần cho kết quả giống bảng ca.
+- Bộ đánh giá tham chiếu: `data-pipeline/src/brweather_data/recommendations.py`. Bộ máy thật ở backend: `backend/src/main/java/vn/brweather/rules/RecommendationEngine.java` (T6.2-2, T6.3-3), chạy lại đúng 2 bảng ca trong `RecommendationEngineTest`. API: `GET /api/v1/advice` (xem `docs/api-contract.md`).
+- Đầu vào lấy từ dữ liệu thật (`advice/AdviceInputs.java`): `pm25_now` = số đo mới nhất của trạm gần nhất khi trạng thái `ok` (không cũ quá 3 giờ); `rain_prob_max_6h`, `rain_sum_12h`, `thunderstorm_6h` = 6/12 giờ dự báo tới; `temp_max_today`, `uv_max_today` = cao nhất của hôm nay theo giờ Việt Nam.
 
 ## Nguyên tắc
 

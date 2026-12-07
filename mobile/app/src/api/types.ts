@@ -104,6 +104,25 @@ export interface Weather {
   daily: WeatherDay[];
 }
 
+// US6.2 / US6.3: GET /advice
+export interface AdviceItem {
+  id: string;
+  topic: 'air' | 'rain' | 'heat' | 'uv';
+  message: string;
+  evidence: string; // the number that led to it
+  sources: string[];
+}
+
+export interface Advice {
+  profile: string | null;
+  inputs: Record<string, number | boolean | null>;
+  station: { id: number; name: string; distanceKm: number; measuredAt: string | null; status: DataStatus } | null;
+  weatherIssuedAt: string | null;
+  recommendations: AdviceItem[];
+  missingTopics: Array<'air' | 'rain' | 'heat' | 'uv'>;
+  disclaimer: string;
+}
+
 export interface RecommendationRequest {
   durationMinutes: number;
   windowStartHour: number;

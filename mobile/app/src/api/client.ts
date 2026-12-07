@@ -1,5 +1,6 @@
 import * as mock from './mock';
 import type {
+  Advice,
   AlertEvent,
   RecommendationRequest,
   RecommendationResult,
@@ -60,6 +61,11 @@ export const getStationHistory = (id: number, days: 1 | 3 | 7): Promise<StationH
 
 export const getWeather = (lat: number, lon: number): Promise<Weather> =>
   USE_MOCK ? Promise.resolve(mock.mockWeather()) : get(`/weather?lat=${lat}&lon=${lon}`);
+
+export const getAdvice = (lat: number, lon: number, profile: string | null): Promise<Advice> =>
+  USE_MOCK
+    ? Promise.resolve(mock.mockAdvice(profile))
+    : get(`/advice?lat=${lat}&lon=${lon}${profile ? `&profile=${profile}` : ''}`);
 
 export const getRecommendations = (req: RecommendationRequest): Promise<RecommendationResult> =>
   USE_MOCK || SAMPLE_ONLY.recommendations

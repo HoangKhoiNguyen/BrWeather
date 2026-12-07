@@ -10,6 +10,9 @@ spring:
     password: ${POSTGRES_PASSWORD:}
 
 brweather:
+  # Shared rule files (recommendations, explanation templates, ...): the repository's rules/ folder.
+  # Docker mounts it at /app/rules; running from backend/ the default ../rules is used.
+  rules-dir: ${RULES_DIR:../rules}
   # Data older than this is shown as "stale" (tune after measuring source update frequency in week 1)
   stale-after-hours: 3
   # Alerts for the same event are sent at most once in this window

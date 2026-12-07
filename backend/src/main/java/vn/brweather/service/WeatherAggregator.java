@@ -96,11 +96,13 @@ public final class WeatherAggregator {
             Integer code = hours.stream().map(HourRow::weatherCode).filter(Objects::nonNull)
                     .max(Integer::compare).orElse(null);
             List<Double> probs = values(hours, HourRow::precipitationProbPct);
+            List<Double> uv = values(hours, HourRow::uvIndex);
             out.add(new Weather.Day(e.getKey(),
                     temps.stream().max(Double::compare).orElse(null),
                     temps.stream().min(Double::compare).orElse(null),
                     rain.isEmpty() ? null : round1(rain.stream().mapToDouble(Double::doubleValue).sum()),
                     probs.stream().max(Double::compare).orElse(null),
+                    uv.stream().max(Double::compare).orElse(null),
                     code,
                     onDay(sunrises, e.getKey()),
                     onDay(sunsets, e.getKey()),

@@ -1,6 +1,7 @@
 // Sample data so the UI can be built before the backend is ready. Everything here is invented.
 import { distanceKm } from '../location';
 import type {
+  Advice,
   AlertEvent,
   RecommendationRequest,
   RecommendationResult,
@@ -154,6 +155,31 @@ export function mockStationHistory(id: number, days: 1 | 3 | 7): StationHistory 
     points.push({ time: iso(t), value: k % 37 === 9 ? null : pm25At(t, base) });
   }
   return { stationId: id, days, unit: 'µg/m³', source: 'OpenAQ', kind: 'observed', points };
+}
+
+export function mockAdvice(profile: string | null): Advice {
+  return {
+    profile,
+    inputs: { pm25_now: 62.5, rain_prob_max_6h: 70, rain_sum_12h: 3, thunderstorm_6h: false, temp_max_today: 31, uv_max_today: 6 },
+    station: { id: 2161306, name: 'Minh Khai - Bắc Từ Liêm', distanceKm: 3.1, measuredAt: new Date().toISOString(), status: 'ok' },
+    weatherIssuedAt: new Date().toISOString(),
+    recommendations: [
+      {
+        id: profile ? 'SENS_PM_MASK' : 'PM_MASK',
+        topic: 'air',
+        message: profile
+          ? 'Bạn thuộc nhóm nhạy cảm: đeo khẩu trang đạt chuẩn khi ra ngoài, kể cả khi chỉ ra ngoài một lúc.'
+          : 'Đeo khẩu trang đạt chuẩn, đeo đúng cách khi ra ngoài.',
+        evidence: profile
+          ? 'PM2.5 hiện tại 62,5 µg/m³, trên mức 25 µg/m³ (ngưỡng cho nhóm nhạy cảm).'
+          : 'PM2.5 hiện tại 62,5 µg/m³, trên mức 50 µg/m³.',
+        sources: ['BYT_AQI_GUIDANCE'],
+      },
+      { id: 'RAIN_COAT', topic: 'rain', message: 'Mang theo áo mưa.', evidence: 'Khả năng có mưa trong 6 giờ tới lên tới 70%.', sources: ['PO_RAIN_50'] },
+    ],
+    missingTopics: [],
+    disclaimer: 'Khuyến cáo chung, không thay thế tư vấn y tế.',
+  };
 }
 
 export function mockWeather(): Weather {

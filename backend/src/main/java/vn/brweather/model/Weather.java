@@ -55,6 +55,7 @@ public record Weather(
             Double minC,
             Double precipitationMm,
             Double precipitationProbMaxPct,
+            Double uvIndexMax,
             Integer weatherCode,
             Instant sunrise,
             Instant sunset,

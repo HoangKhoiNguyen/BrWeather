@@ -1,4 +1,6 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+
+import { KEYS, readJSON, writeJSON } from './storage';
 
 // The place the user is looking at: from GPS, picked by hand, or the default city centre (F11, T1.1-4)
 export interface Place {
@@ -51,4 +53,46 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
 
 export function useLocation() {
   return useContext(LocationContext);
+}
+
+// US1.4: up to 5 named places kept on this phone, no login
+export const MAX_SAVED_PLACES = 5;
+
+export interface SavedPlace {
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+/** Add or rename a saved place. Throws when the list is full or the name is empty. Pure, for tests. */
+export function addSavedPlace(list: SavedPlace[], p: SavedPlace): SavedPlace[] {
+  const name = p.name.trim();
+  if (!name) {
+    throw new Error('Hãy đặt tên cho địa điểm.');
+  }
+  const same = (a: SavedPlace) => Math.abs(a.lat - p.lat) < 1e-5 && Math.abs(a.lon - p.lon) < 1e-5;
+  if (list.some(same)) {
+    return list.map(x => (same(x) ? { ...x, name } : x));
+  }
+  if (list.length >= MAX_SAVED_PLACES) {
+    throw new Error(`Chỉ lưu được tối đa ${MAX_SAVED_PLACES} địa điểm. Xóa bớt một địa điểm trước.`);
+  }
+  return [...list, { ...p, name }];
+}
+
+export function useSavedPlaces() {
+  const [places, setPlaces] = useState<SavedPlace[]>([]);
+
+  useEffect(() => {
+    readJSON<SavedPlace[]>(KEYS.places, []).then(setPlaces);
+  }, []);
+
+  const save = useCallback((next: SavedPlace[]) => {
+    setPlaces(next);
+    writeJSON(KEYS.places, next).catch(() => {});
+  }, []);
+
+  const add = useCallback((p: SavedPlace) => save(addSavedPlace(places, p)), [places, save]);
+  const remove = useCallback((i: number) => save(places.filter((_, k) => k !== i)), [places, save]);
+  return { places, add, remove };
 }
