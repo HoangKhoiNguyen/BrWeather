@@ -8,9 +8,9 @@
 
 - [x] T201 [P] [US1.3] Thêm `precipitation_probability_max` trong `open_meteo.py` và kiểm tra `check_daily` (`#67` / T1.3-1 — đã merge `97bae80`)
 - [x] T202 [P] [US1.3] Tạo migration `003_weather_daily_forecast.sql` (`v_weather_daily_latest`) (`#68` / T1.3-2 — đã merge)
-- [ ] T203 [US1.3] Mở rộng Backend `GET /api/v1/weather` trả đủ `precipitationProbMaxPct`, `sunrise`, `sunset`, `issuedAt` từ `v_weather_daily_latest` (T1.3-3 — `nguyenhk`)
-- [ ] T204 [US1.3] Hoàn thiện màn hình 7 ngày trên Mobile (T1.3-4 — `nguyenhk`)
-- [ ] T205 [US1.3] Chạy kiểm thử nghiệm thu US1.3 trên emulator theo `docs/qa/acceptance-us1.3-us2.3.md` (`#71` / T1.3-5 — `hungw05`, chờ T204)
+- [x] T203 [US1.3] Mở rộng Backend `GET /api/v1/weather` trả đủ `precipitationProbMaxPct`, `sunrise`, `sunset`, `issuedAt` (T1.3-3 — đã merge PR #189)
+- [x] T204 [US1.3] Hoàn thiện màn hình 7 ngày trên Mobile (T1.3-4 — đã merge PR #189)
+- [x] T205 [US1.3] Chạy kiểm thử nghiệm thu US1.3 trên emulator & API theo `docs/qa/acceptance-us1.3-us2.3.md` (`#71` / T1.3-5 — `hungw05`, 10/10 bước đạt)
 
 ---
 

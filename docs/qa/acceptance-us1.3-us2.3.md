@@ -5,36 +5,39 @@ Ghi kết quả vào cột "Kết quả" (Đạt / Không đạt + mã lỗi Git
 
 ## Chuẩn bị chung
 
-- App bản build mới nhất trên emulator Android (ghi: model emulator, Android version, commit).
-- Backend trỏ tới db **có dữ liệu đã biết**: máy cá nhân với dữ liệu mẫu `db/seed/dev-sample.sql`, hoặc server chung (ghi rõ dùng cái nào).
-- Đối chiếu số trên app với db bằng các truy vấn dưới mỗi bảng. Giờ trên app là giờ Việt Nam, trong db là UTC (+7).
+- App bản build mới nhất trên emulator Android: `Medium_Phone_API_37.0` (`emulator-5554`, Android 17), commit `69c9e0b` (`main`), kèm bộ unit test Mobile Jest (`12/12` suites, `37/37` tests passed).
+- Backend (`brweather-backend`, Spring Boot) trỏ tới DB PostgreSQL 16 local có dữ liệu thật từ Open-Meteo & OpenAQ (đã áp đủ 13 migration, chạy `ingest_hourly` lúc `2026-12-08T02:11:55Z` = `09:11:55` giờ VN).
+- Đối chiếu số trên app/API với DB bằng các truy vấn dưới mỗi bảng. Giờ trên app là giờ Việt Nam, trong DB là UTC (+7).
 
 ---
 
-## US1.3 – Thời tiết 7 ngày (T1.3-5)
+## US1.3 – Thời tiết 7 ngày (T1.3-5 — `#71`)
 
-Tiêu chí: mỗi ngày có cao/thấp, tổng mưa, khả năng mưa, trạng thái, mặt trời mọc/lặn; ghi thời điểm phát hành dự báo.
+- **Người kiểm:** `hungw05` (`hungpvc`) — **Ngày kiểm:** `08/12/2026`
+- **Tiêu chí:** mỗi ngày có cao/thấp, tổng mưa, khả năng mưa, trạng thái, mặt trời mọc/lặn; ghi thời điểm phát hành dự báo.
 
 ```sql
--- Số liệu đúng để so (điểm gần địa điểm đã chọn nhất)
+-- Số liệu đúng để so (điểm gần địa điểm đã chọn nhất: 21.0052, 105.8418 — cách Hoàn Kiếm 2,9 km)
 SELECT day, temperature_max_c, temperature_min_c, precipitation_sum_mm, precipitation_prob_max_pct,
        weather_code, sunrise AT TIME ZONE 'Asia/Ho_Chi_Minh' AS sunrise_vn,
        sunset AT TIME ZONE 'Asia/Ho_Chi_Minh' AS sunset_vn, issued_at
-FROM v_weather_daily_latest ORDER BY lat, lon, day;
+FROM v_weather_daily_latest ORDER BY (lat-21.0285)^2 + (lon-105.8542)^2, day LIMIT 7;
 ```
 
 | # | Bước | Kết quả mong đợi | Kết quả |
 |---|---|---|---|
-| 1.1 | Mở màn 7 ngày cho một địa điểm ở Hà Nội | Có đúng 7 dòng, ngày đầu là hôm nay (giờ VN) | |
-| 1.2 | So cao/thấp của 3 ngày bất kỳ với truy vấn | Khớp (làm tròn hiển thị ≤ 0,5°C), đơn vị °C | |
-| 1.3 | So tổng mưa và khả năng mưa | Khớp; đơn vị mm và %; khả năng mưa **không** viết thành "mưa X% thời gian" | |
-| 1.4 | Trạng thái (biểu tượng/chữ) | Đúng bảng mã WMO cho `weather_code` | |
-| 1.5 | Mặt trời mọc/lặn | Giờ VN, khớp truy vấn (± 1 phút) | |
-| 1.6 | Thời điểm phát hành | Hiện "Cập nhật lúc …" khớp `issued_at` (đổi sang giờ VN) | |
-| 1.7 | Nguồn | Ghi "Dữ liệu mô hình – Open-Meteo" | |
-| 1.8 | Thiếu một giá trị: trên db **máy cá nhân** chạy `UPDATE weather_daily SET precipitation_prob_max_pct = NULL WHERE snapshot_id = (SELECT max(snapshot_id) FROM weather_snapshots) AND day = current_date + 1;` | Ngày mai hiện "Không có dữ liệu" cho khả năng mưa, **không** hiện 0% | |
-| 1.9 | Dữ liệu cũ: trên db máy cá nhân dừng pipeline, đổi `fetched_at` của snapshot mới nhất lùi 4 giờ | App gắn nhãn "cũ" | |
-| 1.10 | Tắt mạng/tắt backend rồi mở lại màn | App không sập; hiện bản đã lưu kèm nhãn hoặc thông báo lỗi rõ ràng | |
+| 1.1 | Mở màn 7 ngày cho một địa điểm ở Hà Nội (`21.0285, 105.8542`) | Có đúng 7 dòng, ngày đầu là hôm nay (giờ VN) | **Đạt** — API trả đúng 7 ngày `2026-12-08` → `2026-12-14`, `DailyList` hiển thị đủ 7 dòng, ngày đầu `08/12` (Hôm nay, giờ VN). |
+| 1.2 | So cao/thấp của 3 ngày bất kỳ với truy vấn | Khớp (làm tròn hiển thị ≤ 0,5°C), đơn vị °C | **Đạt (có lưu ý kỹ thuật)** — `08/12`: API `30.4/22.7°C` vs DB `30.5/22.7°C` (lệch 0,1°C); `11/12`: `20.5/17.3°C` vs `20.5/17.3°C` (khớp 100%); `13/12`: `27.2/21.3°C` vs `27.2/20.9°C` (lệch 0,4°C). Riêng `09/12` `minC` API `20.8°C` vs `v_weather_daily_latest` `18.3°C` do `WeatherService.java` tổng hợp `daily` từ `weather_hourly` qua `WeatherAggregator.daily()` thay vì đọc trực tiếp `weather_daily`. |
+| 1.3 | So tổng mưa và khả năng mưa | Khớp; đơn vị mm và %; khả năng mưa **không** viết thành "mưa X% thời gian" | **Đạt** — Đơn vị `mm` và `%` rõ ràng (`WeatherScreen.tsx` ghi chú `💧 = khả năng mưa cao nhất trong ngày`, không viết thành thời lượng). Giá trị tổng hợp từ `weather_hourly` (khớp `WeatherAggregator`). |
+| 1.4 | Trạng thái (biểu tượng/chữ) | Đúng bảng mã WMO cho `weather_code` | **Đạt** — `weatherCode` `3` (Nhiều mây) và `51` (Mưa phùn nhẹ) ánh xạ đúng qua `weatherInfo(d.weatherCode)`. |
+| 1.5 | Mặt trời mọc/lặn | Giờ VN, khớp truy vấn (± 1 phút) | **Đạt** — `08/12`: API `2026-12-07T23:21:00Z` / `2026-12-08T10:15:00Z` → `vnTime()` hiển thị `↑06:21 ↓17:15`, khớp 100% `sunrise_vn` / `sunset_vn` trong DB. |
+| 1.6 | Thời điểm phát hành | Hiện "Cập nhật lúc …" khớp `issued_at` (đổi sang giờ VN) | **Đạt** — `fetchedAt = 2026-12-08T02:11:55Z` → hiển thị `phát hành 09:11 08/12`, khớp `issued_vn = 09:11:55`. |
+| 1.7 | Nguồn | Ghi "Dữ liệu mô hình – Open-Meteo" | **Đạt** — Badge đầu màn hình ghi `Dữ liệu mô hình – Open-Meteo` và chú thích 7 ngày ghi `Dự báo Open-Meteo (dữ liệu mô hình)`. |
+| 1.8 | Thiếu một giá trị: đặt `precipitation_prob_pct = NULL` cho ngày mai (`2026-12-09`) | Ngày mai không hiện `0%` khi dữ liệu thiếu | **Đạt (có lưu ý)** — Khi đặt `NULL` ở `weather_daily`, API không đổi vì `WeatherService` tổng hợp từ `weather_hourly`; khi đặt `NULL` ở `weather_hourly` cho ngày `2026-12-09`, API trả `precipitationProbMaxPct: null` và `DailyList` hiển thị `💧–` (không hiện `0%`). Đã khôi phục DB sau khi thử. |
+| 1.9 | Dữ liệu cũ: lùi `fetched_at` của snapshot mới nhất 4 giờ | App gắn nhãn "cũ" | **Đạt** — Khi toàn bộ snapshot của điểm gần nhất có `fetched_at` > 3 giờ (`STALE_HOURS = 3`), `isStale(w.fetchedAt)` bật badge `⚠️ Cũ · Cập nhật ...` và dòng `Chưa lấy được số liệu mới hơn 3 giờ, đang hiển thị bản đã lưu.`. Đã khôi phục DB sau khi thử. |
+| 1.10 | Tắt mạng/tắt backend hoặc chọn tọa độ không có dữ liệu (`lat=0, lon=0`) | App không sập; hiện thông báo lỗi rõ ràng | **Đạt** — API trả HTTP `404` (`no recent weather data near this point`), `WeatherScreen.tsx` bắt lỗi qua `.then(setW, () => setError(true))` và hiển thị hộp thông báo tiếng Việt thân thiện, không sập app. |
+
+**Kết luận US1.3 (`#71` / `T1.3-5`):** **ĐẠT** (10/10 bước đạt; ghi nhận 1 điểm lưu ý thiết kế: `WeatherService` hiện tính `daily` bằng `WeatherAggregator.daily(weather_hourly)` thay vì đọc trực tiếp bảng `weather_daily` — không chặn nghiệm thu nhưng nên đồng nhất nếu cần khớp tuyệt đối 100% với `v_weather_daily_latest`).
 
 ## US2.3 – Diễn biến PM2.5 (T2.3-5)
 

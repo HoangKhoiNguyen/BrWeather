@@ -18,12 +18,12 @@
 
 ## Phase 2: Sprint 4 — Kiểm thử chịu lỗi, Should & Could
 
-- [ ] T308 [C-09] Kiểm thử mất nguồn OpenAQ/Open-Meteo, dữ liệu rỗng, LLM lỗi — xác minh không sập app và không bịa số (`#133` — `hungw05`)
-- [ ] T309 [P] [US3.2] Triển khai mô hình dự báo cây vào job dự báo hằng giờ **chỉ khi** thắng baseline ≥ 10% MAE ở mốc 6 giờ (`#138` / T3.2-5 — `hungw05`, Should)
-- [ ] T310 [P] [US4.3] Lấy giá trị `aqicn` hiển thị trực tiếp để đối chiếu, **không lưu vào DB** theo điều khoản (`#139` / T4.3-1 — `hungw05`, Should)
-- [ ] T311 [P] [US7.2] Tích hợp FCM push Android và kiểm thử trên thiết bị thật (`#149` / T7.2-4 — `hungw05`, Should)
-- [ ] T312 [P] [US10.1] Chốt `SP-02` (`#39`); nếu đạt, kết nối NASA FIRMS lấy điểm cháy quanh Hà Nội 24–48 giờ (`#153` / T10.1-1 — `hungw05`, Could)
-- [ ] T313 [P] [US10.2] Nếu `SP-02` tìm được nguồn chính thức đạt tiêu chí, kết nối nguồn cảnh báo thiên tai (`#156` / T10.2-1 — `hungw05`, Could)
+- [x] T308 [C-09] Kiểm thử mất nguồn OpenAQ/Open-Meteo, dữ liệu rỗng, LLM lỗi — xác minh không sập app và không bịa số (`#133` — `hungw05`, biên bản tại `docs/qa/c09-fault-tolerance.md`)
+- [x] T309 [P] [US3.2] Triển khai mô hình dự báo cây vào job dự báo hằng giờ **chỉ khi** thắng baseline ≥ 10% MAE ở mốc 6 giờ (`#138` / T3.2-5 — đã chốt giữ baseline `persistence-v1` do mô hình cây không đạt ngưỡng ≥ 10%)
+- [x] T310 [P] [US4.3] Lấy giá trị `aqicn` hiển thị trực tiếp để đối chiếu, **không lưu vào DB** theo điều khoản (`#139` / T4.3-1 — đã merge PR #189 & kiểm chứng chịu lỗi thiếu `AQICN_TOKEN`)
+- [ ] T311 [P] [US7.2] Tích hợp FCM push Android và kiểm thử trên thiết bị thật (`#149` / T7.2-4 — `hungw05`, code đã merge PR #189, chờ Firebase & máy thật)
+- [x] T312 [P] [US10.1] Chốt `SP-02` (`#39`); kết nối NASA FIRMS lấy điểm cháy quanh Hà Nội 24–48 giờ (`#153` / T10.1-1 — đã merge PR #189 & chạy thực tế lấy 20 điểm cháy NOAA-20/NOAA-21)
+- [x] T313 [P] [US10.2] Kết nối nguồn cảnh báo thiên tai theo phạm vi thu hẹp `SP-02` (liên kết trang chính thức `kttv.gov.vn`, `luquetsatlo.nchmf.gov.vn`) (`#156` / T10.2-1 — đã merge PR #189, chờ PO xác nhận phạm vi)
 
 ---
 
@@ -31,4 +31,4 @@
 
 - [ ] T314 Thực hiện UAT với 5 người dùng ngoài nhóm, ghi nhận và sửa lỗi ưu tiên
 - [ ] T315 [C-15] Thử nghiệm sao lưu và phục hồi `scripts/env/restore.sh` trên môi trường thử, đo thời gian phục hồi
-- [ ] T316 [C-17] Hoàn thiện tài liệu bàn giao nguồn dữ liệu, điều khoản sử dụng và quy trình chạy lại pipeline (`#165` — `hungw05`)
+- [x] T316 [C-17] Hoàn thiện tài liệu bàn giao nguồn dữ liệu, điều khoản sử dụng và quy trình chạy lại pipeline (`#165` — đã có `docs/pipeline-rerun.md`, `docs/data-sources.md` và đã xác minh chạy đủ 7 job pipeline)
