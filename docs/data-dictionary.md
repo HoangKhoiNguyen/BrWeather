@@ -2,7 +2,7 @@
 
 Kho dữ liệu là **một cơ sở dữ liệu PostgreSQL 16**, schema `public`, dùng chung cho pipeline Python (ghi) và backend Java (đọc, và ghi phần thiết bị và cảnh báo).
 
-- Cấu trúc gốc nằm ở `db/schema.sql`; các thay đổi sau đó nằm ở `db/migrations/001…012`. Cả hai được áp bằng `scripts/db/migrate.sh` (service `migrate` trong Docker).
+- Cấu trúc gốc nằm ở `db/schema.sql`; các thay đổi sau đó nằm ở `db/migrations/001…013`. Cả hai được áp bằng `scripts/db/migrate.sh` (service `migrate` trong Docker).
 - Tài liệu này mô tả trạng thái **sau migration 013**. Đổi cấu trúc thì cập nhật tài liệu này trong cùng PR.
 
 ## Quy ước chung
