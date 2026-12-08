@@ -1,4 +1,5 @@
 /* Jest mocks for native modules that have no JS implementation in the test environment (bug #177). */
+/* global jest */
 
 jest.mock('@react-native-community/geolocation', () => ({
   __esModule: true,
