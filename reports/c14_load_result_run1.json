@@ -1,0 +1,112 @@
+{
+    "config":  {
+                   "base":  "http://100.98.57.9:8080/api/v1",
+                   "users":  20,
+                   "duration":  300.0,
+                   "think":  2.0,
+                   "threshold":  2.0,
+                   "with_external":  false,
+                   "seed":  42
+               },
+    "started_utc":  "2026-12-09T03:26:00Z",
+    "elapsed_s":  303.4,
+    "overall":  {
+                    "requests":  11361,
+                    "errors":  0,
+                    "error_rate_pct":  0.0,
+                    "throughput_rps":  37.5,
+                    "p95_ms_core":  495,
+                    "threshold_ms":  2000,
+                    "endpoints_over_1pct_errors":  [
+
+                                                   ],
+                    "pass":  true
+                },
+    "endpoints":  [
+                      {
+                          "endpoint":  "GET /advice",
+                          "requests":  1623,
+                          "errors":  0,
+                          "p50_ms":  367,
+                          "p95_ms":  492,
+                          "p99_ms":  651,
+                          "max_ms":  1376,
+                          "error_samples":  [
+
+                                            ]
+                      },
+                      {
+                          "endpoint":  "GET /devices/{id}/alerts",
+                          "requests":  1623,
+                          "errors":  0,
+                          "p50_ms":  363,
+                          "p95_ms":  478,
+                          "p99_ms":  614,
+                          "max_ms":  1350,
+                          "error_samples":  [
+
+                                            ]
+                      },
+                      {
+                          "endpoint":  "GET /stations",
+                          "requests":  1623,
+                          "errors":  0,
+                          "p50_ms":  362,
+                          "p95_ms":  503,
+                          "p99_ms":  681,
+                          "max_ms":  1435,
+                          "error_samples":  [
+
+                                            ]
+                      },
+                      {
+                          "endpoint":  "GET /stations/{id}/detail",
+                          "requests":  1623,
+                          "errors":  0,
+                          "p50_ms":  365,
+                          "p95_ms":  493,
+                          "p99_ms":  619,
+                          "max_ms":  1437,
+                          "error_samples":  [
+
+                                            ]
+                      },
+                      {
+                          "endpoint":  "GET /stations/{id}/history",
+                          "requests":  1623,
+                          "errors":  0,
+                          "p50_ms":  369,
+                          "p95_ms":  492,
+                          "p99_ms":  614,
+                          "max_ms":  1390,
+                          "error_samples":  [
+
+                                            ]
+                      },
+                      {
+                          "endpoint":  "GET /weather",
+                          "requests":  1623,
+                          "errors":  0,
+                          "p50_ms":  373,
+                          "p95_ms":  496,
+                          "p99_ms":  719,
+                          "max_ms":  1378,
+                          "error_samples":  [
+
+                                            ]
+                      },
+                      {
+                          "endpoint":  "POST /recommendations",
+                          "requests":  1623,
+                          "errors":  0,
+                          "p50_ms":  369,
+                          "p95_ms":  514,
+                          "p99_ms":  718,
+                          "max_ms":  1351,
+                          "error_samples":  [
+
+                                            ]
+                      }
+                  ],
+    "finished_utc":  "2026-12-09T03:31:04Z"
+}

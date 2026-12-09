@@ -82,7 +82,7 @@ def session(base, rec, with_external, rnd):
     else:
         detail = None
     call(base, rec, "GET /weather", "GET", f"/weather?lat={lat}&lon={lon}")
-    call(base, rec, "GET /advice", "GET", f"/advice?lat={lat}&lon={lon}&profile=general")
+    call(base, rec, "GET /advice", "GET", f"/advice?lat={lat}&lon={lon}")
     call(base, rec, "POST /recommendations", "POST", "/recommendations",
          {"lat": lat, "lon": lon, "durationMinutes": 45, "windowStartHour": 5, "windowEndHour": 21})
     device = str(uuid.UUID(int=rnd.getrandbits(128)))
@@ -183,13 +183,15 @@ def main(argv=None):
         return 2
 
     print(f"Đo {a.users} người đồng thời trong {a.duration:.0f} giây vào {a.base} ...")
+    started_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     rec, elapsed = run(a.base, a.users, a.duration, a.think, a.with_external, a.seed)
+    finished_utc = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     rows, overall = summarize(rec, elapsed, a.threshold)
     print_table(rows, overall)
     if a.out:
         config = {k: v for k, v in vars(a).items() if k != "out"}
         with open(a.out, "w", encoding="utf-8") as f:
-            json.dump({"config": config, "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            json.dump({"config": config, "started_utc": started_utc, "finished_utc": finished_utc,
                        "elapsed_s": round(elapsed, 1), "overall": overall, "endpoints": rows}, f,
                       ensure_ascii=False, indent=2)
         print(f"Đã ghi {a.out}")

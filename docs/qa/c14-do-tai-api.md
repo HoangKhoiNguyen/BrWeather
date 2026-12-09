@@ -1,5 +1,7 @@
 # C-14 Đo tải API
 
+Báo cáo đo thực tế ngày 09/12/2026: `reports/c14_api_load_2026-12-09.md`.
+
 **Chỉ tiêu (bản 1.0, mục 6):** p95 dưới 2 giây với 20 người dùng đồng thời, trên cấu hình máy ghi rõ, không tính thời gian gọi nguồn ngoài và LLM.
 
 ## 1. Công cụ
@@ -28,6 +30,8 @@ Kết luận **ĐẠT** khi thỏa cả hai điều kiện:
 ## 2. Cách chạy
 
 Chạy trên một máy **khác** máy chủ nhưng cùng mạng, ví dụ máy cá nhân qua Tailscale. Như vậy thời gian đo gồm cả mạng giống điện thoại thật, và tải sinh ra không giành CPU với backend.
+
+Trên Windows PowerShell có thể cần đặt `$env:PYTHONIOENCODING='utf-8'` trước khi chạy để in tiếng Việt đúng; không cần sửa code hoặc dữ liệu đo.
 
 ```bash
 # 1. Kiểm tra API sống
