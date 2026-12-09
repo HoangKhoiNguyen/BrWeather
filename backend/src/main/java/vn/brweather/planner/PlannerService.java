@@ -55,8 +55,21 @@ public class PlannerService {
     public Response plan(Request req) {
         validate(req);
         Instant now = Instant.now();
-        StationSummary nearest = stations.nearest(req.lat(), req.lon()).orElse(null);
-        PmForecast fc = nearest == null ? null : stations.forecast(nearest.id()).orElse(null);
+        StationSummary nearest = null;
+        PmForecast fc = null;
+        // Prefer the nearest station that actually has an available PM2.5 forecast (skipping offline stations)
+        for (StationSummary candidate : stations.listByDistance(req.lat(), req.lon())) {
+            PmForecast candidateFc = stations.forecast(candidate.id()).orElse(null);
+            if (candidateFc != null && candidateFc.available()) {
+                nearest = candidate;
+                fc = candidateFc;
+                break;
+            }
+        }
+        if (nearest == null) {
+            nearest = stations.nearestWithData(req.lat(), req.lon()).orElse(null);
+            fc = nearest == null ? null : stations.forecast(nearest.id()).orElse(null);
+        }
         Weather w = weather.at(req.lat(), req.lon()).orElse(null);
         return plan(req, nearest, fc, w, now);
     }

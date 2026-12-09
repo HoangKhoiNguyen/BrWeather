@@ -1,24 +1,32 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { getRouteConditions } from '../api/client';
-import type { RouteConditions, RoutePlace, RoutePoint, RouteRequest } from '../api/types';
+import { getRouteConditions, getStations } from '../api/client';
+import type { RouteConditions, RoutePlace, RoutePoint, RouteRequest, StationSummary } from '../api/types';
 import { FadeIn, PressScale } from '../components/anim';
 import { MapPinPicker, PIN_COLORS } from '../components/MapPinPicker';
 import { RouteMap } from '../components/RouteMap';
 import { Chip, Glass, SectionTitle, vnDay, vnTime, weatherInfo } from '../components/ui';
-import { DEFAULT_PLACE, DISTRICTS, useLocation, useSavedPlaces } from '../location';
+import { DEFAULT_PLACE, DISTRICTS, distanceKm, useLocation, useSavedPlaces } from '../location';
 import { glass, pm25Level, pmColors, text } from '../theme';
 import { MAX_SAVED_COMMUTES, useSavedCommutes } from '../utils/commutes';
 import type { SavedCommute } from '../utils/commutes';
 import { coordLabel, reverseGeocode, searchHanoiPlaces } from '../utils/geocode';
 import type { GeoCandidate } from '../utils/geocode';
 
-const PROFILES: Array<{ id: RouteRequest['profile']; label: string }> = [
-  { id: 'driving', label: '🛵 Xe máy / ô tô' },
-  { id: 'cycling', label: '🚲 Xe đạp' },
-  { id: 'walking', label: '🚶 Đi bộ' },
+type VehicleId = 'motorbike' | 'car' | 'cycling' | 'walking' | 'other';
+
+const VEHICLES: Array<{ id: VehicleId; apiProfile: RouteRequest['profile']; label: string }> = [
+  { id: 'motorbike', apiProfile: 'driving', label: '🛵 Xe máy' },
+  { id: 'car', apiProfile: 'driving', label: '🚗 Ô tô' },
+  { id: 'cycling', apiProfile: 'cycling', label: '🚲 Xe đạp' },
+  { id: 'walking', apiProfile: 'walking', label: '🚶 Đi bộ' },
+  { id: 'other', apiProfile: 'driving', label: '🚌 Khác' },
 ];
+
+function vehicleFor(id: string | undefined, profile: RouteRequest['profile']) {
+  return VEHICLES.find(v => v.id === id) ?? VEHICLES.find(v => v.apiProfile === profile) ?? VEHICLES[0];
+}
 const DEPARTS = [0, 1, 2, 3];
 const WINDOWS: Array<{ label: string; start: number; end: number } | null> = [
   null,
@@ -39,6 +47,60 @@ export function pm25AtPoint(p: RoutePoint): number | null {
   return p.air.status === 'ok' ? p.air.value : null;
 }
 
+/**
+ * Display PM2.5 at a route point: prefers forecast, then fresh reading, then falls back to the station's
+ * last-known ("stale") reading so the user still sees real data clearly labelled with its measured time.
+ */
+export function displayPm25AtPoint(p: RoutePoint): {
+  value: number | null;
+  kind: 'forecast' | 'observed' | 'stale' | 'missing';
+} {
+  if (p.air.forecastAtPass !== null) {
+    return { value: p.air.forecastAtPass, kind: 'forecast' };
+  }
+  if (p.air.value !== null) {
+    return { value: p.air.value, kind: p.air.status === 'ok' ? 'observed' : 'stale' };
+  }
+  return { value: null, kind: 'missing' };
+}
+
+/**
+ * If the backend picked a station that currently has no PM2.5 reading (e.g. a sensor offline),
+ * fill that point with the nearest station from /stations that actually has a real reading (prefers ok, then stale).
+ */
+export function fillMissingRouteAir(result: RouteConditions, stations: StationSummary[]): RouteConditions {
+  const withReading = stations.filter(s => s.latest.pm25 !== null);
+  if (withReading.length === 0) {
+    return result;
+  }
+  const pickFor = (lat: number, lon: number) => {
+    const ranked = withReading
+      .map(s => ({ s, km: Math.round(distanceKm(lat, lon, s.lat, s.lon) * 10) / 10 }))
+      .sort((a, b) => a.km - b.km);
+    return ranked.find(x => x.s.latest.status === 'ok') ?? ranked[0];
+  };
+  return {
+    ...result,
+    points: result.points.map(p => {
+      if (p.air.forecastAtPass !== null || p.air.value !== null) {
+        return p;
+      }
+      const best = pickFor(p.lat, p.lon);
+      return {
+        ...p,
+        air: {
+          stationId: best.s.id,
+          stationName: best.s.name,
+          distanceKm: best.km,
+          value: best.s.latest.pm25,
+          measuredAt: best.s.latest.measuredAt,
+          status: best.s.latest.status,
+          forecastAtPass: null,
+        },
+      };
+    }),
+  };
+}
 function PlacePicker({ value, onChange, choices }: { value: RoutePlace; onChange: (p: RoutePlace) => void; choices: RoutePlace[] }) {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -62,7 +124,8 @@ export default function RouteScreen() {
 
   const [from, setFrom] = useState<RoutePlace>(choices[0]);
   const [to, setTo] = useState<RoutePlace>(choices.find(c => c.label !== choices[0].label) ?? choices[0]);
-  const [profile, setProfile] = useState<RouteRequest['profile']>('driving');
+  const [vehicle, setVehicle] = useState<VehicleId>('motorbike');
+  const currentVehicle = VEHICLES.find(v => v.id === vehicle) ?? VEHICLES[0];
   const [departIn, setDepartIn] = useState(0);
   const [windowIndex, setWindowIndex] = useState(0);
   const [result, setResult] = useState<RouteConditions | null>(null);
@@ -134,15 +197,25 @@ export default function RouteScreen() {
       windowStartHour: w?.start ?? null,
       windowEndHour: w?.end ?? null,
     }).then(
-      r => {
-        setResult(r);
+      async r => {
+        const hasMissingAir = r.points.some(pt => pt.air.forecastAtPass === null && pt.air.value === null);
+        if (hasMissingAir) {
+          try {
+            const stations = await getStations(f.lat, f.lon);
+            setResult(fillMissingRouteAir(r, stations));
+          } catch {
+            setResult(r);
+          }
+        } else {
+          setResult(r);
+        }
         setState('idle');
       },
       () => setState('error'),
     );
   };
 
-  const run = () => runFor(from, to, profile);
+  const run = () => runFor(from, to, currentVehicle.apiProfile);
 
   const swap = () => {
     setFrom(to);
@@ -151,7 +224,7 @@ export default function RouteScreen() {
 
   const saveCommute = () => {
     try {
-      commutes.add({ name: commuteName, from, to, profile });
+      commutes.add({ name: commuteName, from, to, profile: currentVehicle.apiProfile, vehicle });
       setCommuteName('');
       setCommuteErr(null);
     } catch (e) {
@@ -160,9 +233,10 @@ export default function RouteScreen() {
   };
 
   const openCommute = (c: SavedCommute) => {
+    const v = vehicleFor(c.vehicle, c.profile);
     setFrom(c.from);
     setTo(c.to);
-    setProfile(c.profile);
+    setVehicle(v.id);
     runFor(c.from, c.to, c.profile);
   };
 
@@ -187,7 +261,7 @@ export default function RouteScreen() {
                   style={styles.commuteMain}>
                   <Text style={styles.commuteTitle}>{c.name}</Text>
                   <Text style={styles.commuteSub}>
-                    {c.from.label} → {c.to.label} · {PROFILES.find(p => p.id === c.profile)?.label ?? c.profile}
+                    {c.from.label} → {c.to.label} · {vehicleFor(c.vehicle, c.profile).label}
                   </Text>
                 </PressScale>
                 <PressScale
@@ -203,7 +277,7 @@ export default function RouteScreen() {
             <TextInput
               value={commuteName}
               onChangeText={setCommuteName}
-              placeholder="Tên tuyến (vd: Đi làm sáng)"
+              placeholder="Vui lòng nhập tên tuyến đường"
               placeholderTextColor={text.faint}
               maxLength={30}
               style={styles.input}
@@ -214,7 +288,7 @@ export default function RouteScreen() {
             </PressScale>
           </View>
           <Text style={styles.note}>
-            {commuteErr ?? `Lưu tối đa ${MAX_SAVED_COMMUTES} tuyến trên máy này, không cần đăng nhập.`}
+            {commuteErr ?? `Lưu tối đa ${MAX_SAVED_COMMUTES} tuyến. Các tuyến lưu sẽ được đồng bộ trên thiết bị của bạn.`}
           </Text>
         </Glass>
       </FadeIn>
@@ -222,7 +296,7 @@ export default function RouteScreen() {
       <FadeIn delay={100}>
         <Glass>
           <View style={styles.sectionRow}>
-            <SectionTitle icon="🟢">Điểm đi (A)</SectionTitle>
+            <SectionTitle icon="🟢">Điểm đi</SectionTitle>
             <PressScale onPress={swap} accessibilityLabel="Đảo điểm đi và điểm đến" style={styles.swapBtn}>
               <Text style={styles.swapText}>⇄ Đảo chiều</Text>
             </PressScale>
@@ -232,35 +306,38 @@ export default function RouteScreen() {
           </Text>
           <PlacePicker value={from} onChange={setFrom} choices={choices} />
           <View style={styles.gap} />
-          <SectionTitle icon="🔴">Điểm đến (B)</SectionTitle>
+          <SectionTitle icon="🔴">Điểm đến</SectionTitle>
           <Text style={styles.selectedPlace} numberOfLines={1}>
             Đang chọn: {to.label}
           </Text>
           <PlacePicker value={to} onChange={setTo} choices={choices} />
 
-          <View style={styles.customTools}>
-            <Chip
-              label="📍 Chấm trên bản đồ"
-              selected={pickerMode === 'map'}
-              onPress={() => setPickerMode(m => (m === 'map' ? 'none' : 'map'))}
-            />
-            <Chip
-              label="🔍 Tìm địa chỉ"
-              selected={pickerMode === 'search'}
-              onPress={() => setPickerMode(m => (m === 'search' ? 'none' : 'search'))}
-            />
+          <View style={styles.customDivider}>
+            <SectionTitle icon="🗺️">Tuỳ chọn</SectionTitle>
+            <View style={styles.customTools}>
+              <Chip
+                label="📍 Chấm trên bản đồ"
+                selected={pickerMode === 'map'}
+                onPress={() => setPickerMode(m => (m === 'map' ? 'none' : 'map'))}
+              />
+              <Chip
+                label="🔍 Tìm địa chỉ"
+                selected={pickerMode === 'search'}
+                onPress={() => setPickerMode(m => (m === 'search' ? 'none' : 'search'))}
+              />
+            </View>
           </View>
 
           {pickerMode !== 'none' ? (
             <View style={styles.pickerPanel}>
               <View style={styles.chips}>
                 <Chip
-                  label="🟢 Đặt Điểm đi (A)"
+                  label="🟢 Đặt Điểm đi"
                   selected={targetEnd === 'from'}
                   onPress={() => setTargetEnd('from')}
                 />
                 <Chip
-                  label="🔴 Đặt Điểm đến (B)"
+                  label="🔴 Đặt Điểm đến"
                   selected={targetEnd === 'to'}
                   onPress={() => setTargetEnd('to')}
                 />
@@ -321,8 +398,8 @@ export default function RouteScreen() {
           <View style={styles.gap} />
           <SectionTitle icon="🧭">Phương tiện</SectionTitle>
           <View style={styles.chips}>
-            {PROFILES.map(p => (
-              <Chip key={p.id} label={p.label} selected={profile === p.id} onPress={() => setProfile(p.id)} />
+            {VEHICLES.map(v => (
+              <Chip key={v.id} label={v.label} selected={vehicle === v.id} onPress={() => setVehicle(v.id)} />
             ))}
           </View>
           <SectionTitle icon="🕒">Giờ khởi hành</SectionTitle>
@@ -397,7 +474,8 @@ export default function RouteScreen() {
           ) : null}
 
           {result.points.map((p, i) => {
-            const pm = pm25AtPoint(p);
+            const pmInfo = displayPm25AtPoint(p);
+            const pm = pmInfo.value;
             return (
               <FadeIn key={p.index} delay={120 + i * 80}>
                 <Glass>
@@ -412,11 +490,24 @@ export default function RouteScreen() {
                       : 'Không có dữ liệu thời tiết'}
                   </Text>
                   <Text style={[styles.body, pm !== null ? { color: pm25Level(pm).color } : null]}>
-                    PM2.5 {pm === null ? 'không có dữ liệu' : `${Math.round(pm)} µg/m³ (${pm25Level(pm).label.toLowerCase()})`}
+                    PM2.5{' '}
+                    {pm === null
+                      ? 'không có dữ liệu'
+                      : `${Math.round(pm)} µg/m³ (${pm25Level(pm).label.toLowerCase()}${
+                          pmInfo.kind === 'stale' ? ' · dữ liệu cũ' : ''
+                        })`}
                   </Text>
                   <Text style={styles.note}>
                     {p.air.stationName
-                      ? `Trạm ${p.air.stationName}, cách ${p.air.distanceKm} km · ${p.air.forecastAtPass !== null ? 'dự báo lúc đi qua' : 'số đo mới nhất'}`
+                      ? `Trạm ${p.air.stationName}, cách ${p.air.distanceKm} km · ${
+                          pmInfo.kind === 'forecast'
+                            ? 'dự báo lúc đi qua'
+                            : pmInfo.kind === 'stale'
+                              ? `lần đo gần nhất${p.air.measuredAt ? ` lúc ${vnTime(p.air.measuredAt)} ${vnDay(p.air.measuredAt, true)}` : ''} (dữ liệu cũ)`
+                              : pmInfo.kind === 'observed'
+                                ? 'số đo mới nhất'
+                                : 'trạm chưa có số đo gần đây'
+                        }`
                       : 'Không có trạm đo gần'}
                   </Text>
                   {p.anomalies.map(a => (
@@ -488,7 +579,13 @@ const styles = StyleSheet.create({
   saveBtn: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#FFFFFF' },
   saveText: { fontSize: 14, fontWeight: '800', color: text.dark },
   selectedPlace: { fontSize: 12, color: text.secondary, marginBottom: 6, fontWeight: '600' },
-  customTools: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
+  customDivider: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: glass.border,
+  },
+  customTools: { flexDirection: 'row', flexWrap: 'wrap' },
   pickerPanel: {
     marginTop: 6,
     paddingTop: 10,

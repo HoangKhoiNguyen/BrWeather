@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { SAMPLE_ONLY, getRecommendations } from '../api/client';
+import { SAMPLE_ONLY, getRecommendations, getStations } from '../api/client';
 import type { Recommendation, RecommendationResult } from '../api/types';
 import { FadeIn, PressScale } from '../components/anim';
 import { Chip, Glass, SampleBanner, SectionTitle, vnTime } from '../components/ui';
-import { useLocation } from '../location';
+import { distanceKm, useLocation } from '../location';
 import { glass, pm25Level, text } from '../theme';
 
 const DURATIONS = [30, 45, 60, 90, 120];
@@ -62,13 +62,44 @@ export default function PlannerScreen() {
     setError(false);
     setLoading(true);
     try {
-      const r = await getRecommendations({
+      let r = await getRecommendations({
         lat: place.lat,
         lon: place.lon,
         durationMinutes: duration,
         windowStartHour: activeStart,
         windowEndHour: activeEnd,
       });
+      // If the nearest station is offline (no PM2.5 forecast), try the nearest station that has active readings
+      if (r.options.length === 0 && r.emptyReason === 'no_complete_window') {
+        try {
+          const list = await getStations(place.lat, place.lon);
+          const candidates = list
+            .filter(s => s.latest.pm25 !== null && s.name !== r.stationName)
+            .sort((a, b) => {
+              const okDiff = (b.latest.status === 'ok' ? 1 : 0) - (a.latest.status === 'ok' ? 1 : 0);
+              return okDiff !== 0 ? okDiff : a.distanceKm - b.distanceKm;
+            });
+          for (const st of candidates.slice(0, 2)) {
+            const alt = await getRecommendations({
+              lat: st.lat,
+              lon: st.lon,
+              durationMinutes: duration,
+              windowStartHour: activeStart,
+              windowEndHour: activeEnd,
+            });
+            if (alt.options.length > 0) {
+              r = {
+                ...alt,
+                stationName: st.name,
+                stationDistanceKm: Math.round(distanceKm(place.lat, place.lon, st.lat, st.lon) * 10) / 10,
+              };
+              break;
+            }
+          }
+        } catch {
+          // Keep the original empty response cleanly
+        }
+      }
       setResult(r);
     } catch {
       setError(true);
@@ -204,8 +235,11 @@ export default function PlannerScreen() {
 
       {result && result.options.length === 0 ? (
         <Glass>
-          <Text style={styles.body}>{result.message ?? 'Chưa có khung giờ phù hợp.'}</Text>
-          <Text style={styles.note}>App không đề xuất khi thiếu dữ liệu bụi mịn hoặc thời tiết cho cả thời lượng.</Text>
+          <Text style={styles.body}>{result.message ?? 'Chưa có khung giờ phù hợp trong khoảng đã chọn.'}</Text>
+          <Text style={styles.note}>
+            {result.stationName ? `Trạm gần nhất (${result.stationName}) hiện chưa đủ dữ liệu dự báo PM2.5. ` : ''}
+            Hãy thử chọn khung giờ khác hoặc giảm thời lượng hoạt động.
+          </Text>
         </Glass>
       ) : null}
 
@@ -215,7 +249,7 @@ export default function PlannerScreen() {
         </FadeIn>
       ))}
 
-      {result ? (
+      {result && result.options.length > 0 ? (
         <FadeIn key={`${runKey}-ai`} delay={420}>
           <Glass style={styles.ai}>
             <Text style={styles.aiTitle}>✨ Giải thích{result.usedFallback ? ' · văn bản mẫu' : ' · AI'}</Text>

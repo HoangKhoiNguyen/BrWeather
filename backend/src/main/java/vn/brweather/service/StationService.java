@@ -45,6 +45,21 @@ public class StationService {
         return listByDistance(lat, lon).stream().findFirst();
     }
 
+    /**
+     * Nearest station that actually has a PM2.5 reading: prefers a fresh ("ok") station, else falls back
+     * to the nearest station with a last-known ("stale") reading, else the geometrically nearest station.
+     */
+    public Optional<StationSummary> nearestWithData(double lat, double lon) {
+        List<StationSummary> sorted = listByDistance(lat, lon);
+        return sorted.stream()
+                .filter(s -> s.latest() != null && "ok".equals(s.latest().status()) && s.latest().pm25() != null)
+                .findFirst()
+                .or(() -> sorted.stream()
+                        .filter(s -> s.latest() != null && s.latest().pm25() != null)
+                        .findFirst())
+                .or(() -> sorted.stream().findFirst());
+    }
+
     /** Latest forecast issue; empty only when the station does not exist. */
     public Optional<PmForecast> forecast(long stationId) {
         if (!repo.exists(stationId)) {

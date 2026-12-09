@@ -65,7 +65,7 @@ public class RouteService {
     public RouteService(RouteProvider routes, StationService stations, WeatherService weather, RulesStore rules) {
         this(routes, new Data() {
             public Optional<StationSummary> nearest(double lat, double lon) {
-                return stations.nearest(lat, lon);
+                return stations.nearestWithData(lat, lon);
             }
 
             public Optional<PmForecast> forecast(long id) {

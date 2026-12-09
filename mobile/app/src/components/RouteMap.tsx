@@ -10,11 +10,14 @@ import { vnTime, weatherInfo } from './ui';
 const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
 const MAP_HEIGHT = 240;
 
-function pmAt(p: RoutePoint): number | null {
+function pmAt(p: RoutePoint): { value: number | null; stale: boolean } {
   if (p.air.forecastAtPass !== null) {
-    return p.air.forecastAtPass;
+    return { value: p.air.forecastAtPass, stale: false };
   }
-  return p.air.status === 'ok' ? p.air.value : null;
+  if (p.air.value !== null) {
+    return { value: p.air.value, stale: p.air.status !== 'ok' };
+  }
+  return { value: null, stale: false };
 }
 
 /**
@@ -62,7 +65,8 @@ export function RouteMap({ data }: { data: RouteConditions }) {
             </GeoJSONSource>
           ) : null}
           {points.map((p, i) => {
-            const pm = pmAt(p);
+            const pmInfo = pmAt(p);
+            const pm = pmInfo.value;
             const level = pm25Level(pm);
             const isStart = i === 0;
             const isEnd = i === points.length - 1;
@@ -108,8 +112,11 @@ export function RouteMap({ data }: { data: RouteConditions }) {
                 }%`
               : 'Thời tiết: Không có dữ liệu'}
             {'  ·  '}
-            <Text style={selectedPm !== null ? { color: pm25Level(selectedPm).color, fontWeight: '800' } : null}>
-              PM2.5 {selectedPm === null ? 'không có dữ liệu' : `${Math.round(selectedPm)} µg/m³`}
+            <Text style={selectedPm && selectedPm.value !== null ? { color: pm25Level(selectedPm.value).color, fontWeight: '800' } : null}>
+              PM2.5{' '}
+              {!selectedPm || selectedPm.value === null
+                ? 'không có dữ liệu'
+                : `${Math.round(selectedPm.value)} µg/m³${selectedPm.stale ? ' (cũ)' : ''}`}
             </Text>
           </Text>
           {selected.anomalies.length > 0 ? (

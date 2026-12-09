@@ -120,7 +120,12 @@ export function Chip({ label, selected, onPress }: { label: string; selected: bo
       accessibilityState={{ selected }}
       onPress={onPress}
       style={[styles.chip, selected && styles.chipOn]}>
-      <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
+      <Text
+        numberOfLines={1}
+        textBreakStrategy="simple"
+        style={[styles.chipText, selected && styles.chipTextOn]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -376,9 +381,10 @@ const styles = StyleSheet.create({
     backgroundColor: glass.bg,
     marginRight: 8,
     marginBottom: 8,
+    flexShrink: 0,
   },
   chipOn: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
-  chipText: { fontSize: 14, color: text.primary, fontWeight: '500' },
+  chipText: { fontSize: 14, color: text.primary, fontWeight: '600' },
   chipTextOn: { color: text.dark, fontWeight: '700' },
   gaugeTrack: { height: 8, borderRadius: 4, backgroundImage: pmRamp, justifyContent: 'center' },
   gaugeMarker: {

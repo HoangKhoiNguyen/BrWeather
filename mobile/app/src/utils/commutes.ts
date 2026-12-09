@@ -11,6 +11,7 @@ export interface SavedCommute {
   from: RoutePlace;
   to: RoutePlace;
   profile: RouteRequest['profile'];
+  vehicle?: string;
 }
 
 function samePoint(a: RoutePlace, b: RoutePlace): boolean {

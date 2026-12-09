@@ -65,10 +65,10 @@ export default function OverviewScreen({
     setRefreshing(false);
   };
 
-  // Hero shows the nearest station that has a current reading
-  const nearest = stations
-    ?.filter(s => s.latest.status === 'ok')
-    .sort((a, b) => a.distanceKm - b.distanceKm)[0];
+  // Hero shows the nearest station with a fresh reading; if none are fresh, falls back to the nearest station with a last-known reading (labelled stale)
+  const nearest =
+    stations?.filter(s => s.latest.status === 'ok' && s.latest.pm25 !== null).sort((a, b) => a.distanceKm - b.distanceKm)[0] ??
+    stations?.filter(s => s.latest.pm25 !== null).sort((a, b) => a.distanceKm - b.distanceKm)[0];
 
   return (
     <ScrollView
@@ -181,8 +181,10 @@ function Hero({ station, onPress }: { station: StationSummary; onPress: () => vo
   return (
     <PressScale onPress={onPress} accessibilityLabel={`Xem chi tiết trạm ${station.name}`} style={styles.hero}>
       <View style={styles.liveRow}>
-        <Pulse color={pmColors.good} />
-        <Text style={styles.live}>Trạm gần nhất · {station.distanceKm} km</Text>
+        <Pulse color={latest.status === 'ok' ? pmColors.good : pmColors.moderate} />
+        <Text style={styles.live}>
+          Trạm gần nhất · {station.distanceKm} km{latest.status === 'stale' ? ' · ⚠️ Dữ liệu cũ' : ''}
+        </Text>
       </View>
       <Text style={styles.heroName}>{station.name}</Text>
       <View style={styles.valueRow}>
