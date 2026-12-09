@@ -8,13 +8,15 @@ compose ps --format 'table {{.Service}}\t{{.State}}\t{{.Status}}'
 
 echo; echo "== Máy chủ"
 if command -v free >/dev/null; then
-  free -m | awk '/^Mem:/ {printf "RAM: dùng %d/%d MB (%.0f%%)", $3, $2, $3*100/$2; if ($3*100/$2 < 25) printf "  <- thấp: Oracle Always Free có thể coi là nhàn rỗi, xem docs/shared-environment.md"; print ""}'
+  free -m | awk '/^Mem:/ {printf "RAM: dùng %d/%d MB (%.0f%%)\n", $3, $2, $3*100/$2}'
 fi
 df -h / | awk 'NR==2 {print "Ổ đĩa /: dùng " $3 "/" $2 " (" $5 ")"}'
 
 echo; echo "== API"
 port="$(env_get API_HOST_PORT)"; port="${port:-8080}"
-if curl -fsS --max-time 5 "http://localhost:${port}/api/v1/health"; then echo; else echo "API không phản hồi"; fi
+host="$(env_get API_BIND_ADDR)"
+if [[ -z "$host" || "$host" == "0.0.0.0" ]]; then host="127.0.0.1"; fi
+if curl -fsS --max-time 5 "http://${host}:${port}/api/v1/health"; then echo; else echo "API không phản hồi tại ${host}:${port}"; fi
 
 echo; echo "== 5 lần ingest gần nhất (giờ UTC)"
 psql_db <<'SQL'

@@ -1,0 +1,19 @@
+[Unit]
+Description=BrWeather shared Docker Compose stack
+Requires=docker.service tailscaled.service
+After=docker.service tailscaled.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=ubuntu
+SupplementaryGroups=docker
+WorkingDirectory=/home/ubuntu/BrWeather
+ExecStartPre=/usr/bin/bash /home/ubuntu/BrWeather/scripts/env/wait-for-tailscale.sh
+ExecStart=/usr/bin/docker compose -f docker-compose.yml -f compose.shared.yml up -d --wait --wait-timeout 180
+TimeoutStartSec=420
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
