@@ -197,6 +197,6 @@ Khác biệt so với trước C-03: schema được áp bởi service `migrate`
 
 ## Việc nối tiếp đề xuất
 
-- **C-07 (HTTPS cho UAT)**: dùng lại máy chủ này. Thêm reverse proxy (Caddy) phía trước `backend`, hoặc `tailscale funnel` nếu chỉ cần mở tạm cho người thử.
+- **C-07 (HTTPS cho UAT)**: dùng proxy loopback và Tailscale Funnel theo `docs/ops/c07-https-uat.md`.
 - **Mobile**: đọc `BASE_URL` từ cấu hình build thay vì cố định trong code, để chuyển giữa máy cá nhân và server chung không phải sửa code.
 - **C-15**: dùng `scripts/env/restore.sh` để thử phục hồi trên môi trường thử, ghi thời gian phục hồi.
