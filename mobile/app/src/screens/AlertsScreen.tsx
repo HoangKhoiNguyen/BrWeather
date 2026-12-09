@@ -1,17 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
-import { SAMPLE_ONLY, checkAlertsNow, getAlerts, getSubscriptions, saveSubscriptions } from '../api/client';
-import type { AlertEvent, Subscription } from '../api/types';
+import { SAMPLE_ONLY, checkAlertsNow, getAlerts, getSubscriptions, getWeather, saveSubscriptions } from '../api/client';
+import type { AlertEvent, Subscription, Weather } from '../api/types';
 import { FadeIn, PressScale, Pulse } from '../components/anim';
 import { PushCard } from '../components/PushCard';
 import { Chip, Glass, SampleBanner, SectionTitle, vnDay, vnTime } from '../components/ui';
 import { useLocation } from '../location';
-import { glass, pm25Level, pmColors, text } from '../theme';
+import { glass, pm25Level, pmColors, text, vnHourOf } from '../theme';
+import { isInQuietHours, stepQuietHour, useQuietHours } from '../utils/quietHours';
+import { collectFlags } from './WeatherScreen';
 
 const THRESHOLDS = [25, 50, 80, 150];
+export const MIN_THRESHOLD = 5;
+export const MAX_THRESHOLD = 500;
 const TRACK = { false: 'rgba(255,255,255,0.25)', true: pmColors.good };
 export const MAX_WATCHED = 5;
+
+export function clampThreshold(value: number): number {
+  return Math.max(MIN_THRESHOLD, Math.min(MAX_THRESHOLD, Math.round(value)));
+}
 
 /** Add the place being viewed as a watched place, unless it is already watched or the list is full. */
 export function addWatched(list: Subscription[], p: { label: string; lat: number; lon: number }): Subscription[] {
@@ -25,13 +33,20 @@ export function addWatched(list: Subscription[], p: { label: string; lat: number
 /** US7.1: watched places with a PM2.5 threshold, and the alerts raised for them (no login, anonymous id). */
 export default function AlertsScreen() {
   const { place } = useLocation();
+  const quiet = useQuietHours();
   const [subs, setSubs] = useState<Subscription[] | null>(null);
   const [alerts, setAlerts] = useState<AlertEvent[]>([]);
+  const [weather, setWeather] = useState<Weather | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [checkMsg, setCheckMsg] = useState<string | null>(null);
 
   const loadAlerts = useCallback(() => getAlerts().then(setAlerts, () => setError(true)), []);
+  const loadWeather = useCallback(
+    () => getWeather(place.lat, place.lon).then(setWeather, () => setWeather(null)),
+    [place],
+  );
 
   useEffect(() => {
     getSubscriptions().then(setSubs, () => {
@@ -39,7 +54,18 @@ export default function AlertsScreen() {
       setError(true);
     });
     loadAlerts();
-  }, [loadAlerts]);
+    loadWeather();
+  }, [loadAlerts, loadWeather]);
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await Promise.all([
+      getSubscriptions().then(setSubs, () => setError(true)),
+      loadAlerts(),
+      loadWeather(),
+    ]);
+    setRefreshing(false);
+  };
 
   // Every change is saved right away; the server answers with the stored list (new entries get their id)
   const save = (next: Subscription[]) => {
@@ -65,8 +91,14 @@ export default function AlertsScreen() {
     );
   };
 
+  const weatherFlags = weather ? collectFlags(weather) : [];
+  const inQuietNow = isInQuietHours(vnHourOf(new Date().toISOString()), quiet.config);
+  const fmtH = (h: number) => `${String(h).padStart(2, '0')}:00`;
+
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#fff" colors={['#1F6FD1']} />}>
       <FadeIn style={styles.header}>
         <Text style={styles.title}>Cảnh báo</Text>
         <Text style={styles.subtitle}>Báo trong app khi PM2.5 vượt ngưỡng bạn đặt, hoặc dự báo 6 giờ tới sắp vượt</Text>
@@ -100,7 +132,7 @@ export default function AlertsScreen() {
                 thumbColor="#FFFFFF"
               />
             </View>
-            <Text style={styles.meta}>Ngưỡng PM2.5 (µg/m³)</Text>
+            <Text style={styles.meta}>Ngưỡng PM2.5 (µg/m³ · từ 5 đến 500)</Text>
             <View style={styles.chips}>
               {THRESHOLDS.map(t => (
                 <Chip
@@ -110,6 +142,26 @@ export default function AlertsScreen() {
                   onPress={() => update(i, { pm25Threshold: t })}
                 />
               ))}
+            </View>
+            <View style={styles.thresholdStepper}>
+              <PressScale
+                onPress={() => update(i, { pm25Threshold: clampThreshold(s.pm25Threshold - 5) })}
+                accessibilityLabel={`Giảm ngưỡng ${s.label} 5 microgam`}
+                style={styles.stepBtn}>
+                <Text style={styles.stepText}>−5</Text>
+              </PressScale>
+              <View style={styles.thresholdBadge}>
+                <Text style={[styles.thresholdVal, { color: pm25Level(s.pm25Threshold + 0.1).color }]}>
+                  {s.pm25Threshold} µg/m³
+                </Text>
+                <Text style={styles.thresholdLvl}>Vượt mức → {pm25Level(s.pm25Threshold + 0.1).label}</Text>
+              </View>
+              <PressScale
+                onPress={() => update(i, { pm25Threshold: clampThreshold(s.pm25Threshold + 5) })}
+                accessibilityLabel={`Tăng ngưỡng ${s.label} 5 microgam`}
+                style={styles.stepBtn}>
+                <Text style={styles.stepText}>+5</Text>
+              </PressScale>
             </View>
             <View style={styles.head}>
               <Text style={styles.body}>🔮 Cảnh báo sớm theo dự báo</Text>
@@ -156,7 +208,91 @@ export default function AlertsScreen() {
         <PushCard />
       </FadeIn>
 
-      <FadeIn delay={300}>
+      <FadeIn delay={270}>
+        <Glass>
+          <View style={styles.head}>
+            <SectionTitle icon="🌙">Giờ yên lặng</SectionTitle>
+            <Switch
+              accessibilityLabel="Bật giờ yên lặng"
+              value={quiet.config.enabled}
+              onValueChange={enabled => quiet.update({ enabled })}
+              trackColor={TRACK}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+          <Text style={styles.body}>
+            {quiet.config.enabled
+              ? `Đang bật (${fmtH(quiet.config.startHour)} – ${fmtH(quiet.config.endHour)} giờ VN)${inQuietNow ? ' · đang trong giờ yên lặng' : ''}.`
+              : 'Tắt. Bật để đánh dấu khung giờ không muốn bị làm phiền vào ban đêm.'}
+          </Text>
+          {quiet.config.enabled ? (
+            <View style={styles.quietBox}>
+              <View style={styles.quietRow}>
+                <Text style={styles.quietLabel}>Bắt đầu</Text>
+                <View style={styles.quietStepper}>
+                  <PressScale
+                    onPress={() => quiet.update({ startHour: stepQuietHour(quiet.config.startHour, -1) })}
+                    accessibilityLabel="Giảm giờ bắt đầu yên lặng"
+                    style={styles.stepBtn}>
+                    <Text style={styles.stepText}>−</Text>
+                  </PressScale>
+                  <Text style={styles.quietVal}>{fmtH(quiet.config.startHour)}</Text>
+                  <PressScale
+                    onPress={() => quiet.update({ startHour: stepQuietHour(quiet.config.startHour, 1) })}
+                    accessibilityLabel="Tăng giờ bắt đầu yên lặng"
+                    style={styles.stepBtn}>
+                    <Text style={styles.stepText}>+</Text>
+                  </PressScale>
+                </View>
+              </View>
+              <View style={styles.quietRow}>
+                <Text style={styles.quietLabel}>Kết thúc</Text>
+                <View style={styles.quietStepper}>
+                  <PressScale
+                    onPress={() => quiet.update({ endHour: stepQuietHour(quiet.config.endHour, -1) })}
+                    accessibilityLabel="Giảm giờ kết thúc yên lặng"
+                    style={styles.stepBtn}>
+                    <Text style={styles.stepText}>−</Text>
+                  </PressScale>
+                  <Text style={styles.quietVal}>{fmtH(quiet.config.endHour)}</Text>
+                  <PressScale
+                    onPress={() => quiet.update({ endHour: stepQuietHour(quiet.config.endHour, 1) })}
+                    accessibilityLabel="Tăng giờ kết thúc yên lặng"
+                    style={styles.stepBtn}>
+                    <Text style={styles.stepText}>+</Text>
+                  </PressScale>
+                </View>
+              </View>
+            </View>
+          ) : null}
+          <Text style={styles.note}>Cài đặt lưu trên điện thoại này.</Text>
+        </Glass>
+      </FadeIn>
+
+      <FadeIn delay={290}>
+        <Glass style={weatherFlags.length > 0 && styles.weatherAlertCard}>
+          <SectionTitle icon="⛈️">{`Thời tiết vượt ngưỡng (${place.label})`}</SectionTitle>
+          {weatherFlags.length === 0 ? (
+            <Text style={styles.note}>Chưa ghi nhận mốc thời tiết vượt ngưỡng (nắng nóng, mưa lớn, gió mạnh, rét đậm) trong dự báo hiện tại.</Text>
+          ) : (
+            weatherFlags.map((it, idx) => (
+              <View key={`${it.flag.code}-${idx}`} style={styles.weatherFlagRow}>
+                <Text style={styles.weatherFlagLabel}>⚠️ {it.flag.label}</Text>
+                <Text style={styles.note}>
+                  {it.when} · ngưỡng {it.flag.threshold}
+                </Text>
+              </View>
+            ))
+          )}
+          {weather ? (
+            <Text style={styles.note}>
+              Theo dự báo {weather.source}, phát hành {vnTime(weather.fetchedAt)} {vnDay(weather.fetchedAt)}. Không phải cảnh báo thiên tai chính thức.
+            </Text>
+          ) : null}
+        </Glass>
+      </FadeIn>
+
+      <FadeIn delay={320}>
         <Glass>
           <View style={styles.head}>
             <SectionTitle icon="🔔">Cảnh báo 7 ngày qua</SectionTitle>
@@ -203,6 +339,33 @@ const styles = StyleSheet.create({
   note: { fontSize: 11, lineHeight: 16, color: text.faint, marginTop: 8 },
   body: { fontSize: 14, lineHeight: 21, color: text.primary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: 4 },
+  thresholdStepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 4,
+    marginBottom: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 14,
+    backgroundColor: glass.highlight,
+    borderWidth: 1,
+    borderColor: glass.border,
+  },
+  stepBtn: {
+    minWidth: 42,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+    alignItems: 'center',
+    backgroundColor: glass.strong,
+    borderWidth: 1,
+    borderColor: glass.border,
+  },
+  stepText: { fontSize: 13, fontWeight: '800', color: text.primary },
+  thresholdBadge: { alignItems: 'center' },
+  thresholdVal: { fontSize: 16, fontWeight: '800' },
+  thresholdLvl: { fontSize: 11, color: text.secondary, marginTop: 1 },
   removeBtn: { marginTop: 10, alignSelf: 'flex-start' },
   removeText: { fontSize: 12, color: text.secondary, textDecorationLine: 'underline' },
   addBtn: { paddingVertical: 12, borderRadius: 14, alignItems: 'center', backgroundColor: '#FFFFFF' },
@@ -214,4 +377,12 @@ const styles = StyleSheet.create({
   eventDot: { width: 12, height: 12, borderRadius: 6, marginTop: 14, borderWidth: 2, borderColor: glass.border },
   line: { flex: 1, width: 2, backgroundColor: glass.border, marginTop: 4 },
   eventBody: { flex: 1, paddingBottom: 12 },
+  quietBox: { marginTop: 10, gap: 8 },
+  quietRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  quietLabel: { fontSize: 13, color: text.secondary },
+  quietStepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  quietVal: { minWidth: 56, textAlign: 'center', fontSize: 14, fontWeight: '700', color: text.primary },
+  weatherAlertCard: { borderColor: 'rgba(250,204,21,0.55)' },
+  weatherFlagRow: { paddingVertical: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: glass.border },
+  weatherFlagLabel: { fontSize: 14, fontWeight: '700', color: text.primary },
 });

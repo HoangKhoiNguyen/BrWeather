@@ -4,11 +4,14 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View }
 import { getFires, getStations } from '../api/client';
 import type { FireHotspots, StationSummary } from '../api/types';
 import { AdviceCard } from '../components/AdviceCard';
+import { DailyBriefingCard } from '../components/DailyBriefingCard';
 import { FireSummary } from '../components/FireSummary';
+import { ModelledFallbackCard } from '../components/ModelledFallbackCard';
 import { SourceComparisonCard } from '../components/SourceComparisonCard';
 import { FadeIn, PressScale, Pulse, useCountUp } from '../components/anim';
 import { StationMap } from '../components/StationMap';
 import {
+  Chip,
   FarWarning,
   Glass,
   PmGauge,
@@ -18,19 +21,24 @@ import {
   SectionTitle,
   vnTime,
 } from '../components/ui';
-import { useLocation } from '../location';
+import { useLocation, useSavedPlaces } from '../location';
 import { FAR_STATION_KM, PM_SCALE_NAME, glass, pm25Level, pmColors, text } from '../theme';
 
 export default function OverviewScreen({
   onOpen,
   onPickPlace,
   onOpenSettings,
+  onOpenPlanner,
+  onOpenWeather,
 }: {
   onOpen: (s: StationSummary) => void;
   onPickPlace: () => void;
   onOpenSettings: () => void;
+  onOpenPlanner?: () => void;
+  onOpenWeather?: () => void;
 }) {
-  const { place } = useLocation();
+  const { place, setPlace } = useLocation();
+  const saved = useSavedPlaces();
   const [stations, setStations] = useState<StationSummary[] | null>(null);
   const [error, setError] = useState(false);
   const [fires, setFires] = useState<FireHotspots | null>(null);
@@ -67,12 +75,38 @@ export default function OverviewScreen({
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#fff" colors={['#1F6FD1']} />}>
       <FadeIn>
-        <PressScale onPress={onPickPlace} accessibilityLabel="Đổi địa điểm" style={styles.header}>
-          <Text style={styles.place}>📍 {place.label}</Text>
-          <Text style={styles.headerSub}>
-            {place.source === 'gps' ? 'Vị trí hiện tại' : 'Hà Nội'} · Chất lượng không khí · <Text style={styles.change}>Đổi ▾</Text>
-          </Text>
-        </PressScale>
+        <View style={styles.headerRow}>
+          <View style={styles.headerSide} />
+          <PressScale onPress={onPickPlace} accessibilityLabel="Đổi địa điểm" style={styles.header}>
+            <Text style={styles.place} numberOfLines={1}>
+              📍 {place.label}
+            </Text>
+            <Text style={styles.headerSub}>
+              {place.source === 'gps' ? 'Vị trí hiện tại' : 'Hà Nội'} · Chất lượng không khí · <Text style={styles.change}>Đổi ▾</Text>
+            </Text>
+          </PressScale>
+          <PressScale onPress={onOpenSettings} accessibilityLabel="Mở cài đặt" style={styles.settingsBtn}>
+            <Text style={styles.settingsIcon}>⚙️</Text>
+          </PressScale>
+        </View>
+        {saved.places.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.savedStrip}>
+            {saved.places.map(p => {
+              const active = Math.abs(place.lat - p.lat) < 1e-5 && Math.abs(place.lon - p.lon) < 1e-5;
+              return (
+                <Chip
+                  key={`${p.lat},${p.lon}`}
+                  label={`⭐ ${p.name}`}
+                  selected={active}
+                  onPress={() => setPlace({ label: p.name, lat: p.lat, lon: p.lon, source: 'manual' })}
+                />
+              );
+            })}
+          </ScrollView>
+        ) : null}
         <SampleBanner />
       </FadeIn>
 
@@ -83,9 +117,25 @@ export default function OverviewScreen({
       ) : null}
       {!stations && !error ? <ActivityIndicator style={styles.loading} color="#fff" /> : null}
 
+      {stations ? (
+        <FadeIn delay={80}>
+          <DailyBriefingCard
+            station={nearest ?? null}
+            onOpenPlanner={onOpenPlanner}
+            onOpenWeather={onOpenWeather}
+          />
+        </FadeIn>
+      ) : null}
+
       {nearest ? (
         <FadeIn delay={120}>
           <Hero station={nearest} onPress={() => onOpen(nearest)} />
+        </FadeIn>
+      ) : null}
+
+      {stations ? (
+        <FadeIn delay={150}>
+          <ModelledFallbackCard nearest={nearest ?? null} />
         </FadeIn>
       ) : null}
 
@@ -186,8 +236,22 @@ function StationRow({ station, last, onPress }: { station: StationSummary; last:
 
 const styles = StyleSheet.create({
   content: { paddingBottom: 140 },
-  header: { alignItems: 'center', paddingTop: 18, paddingBottom: 10 },
-  place: { fontSize: 30, fontWeight: '600', color: text.primary },
+  headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8 },
+  headerSide: { width: 40 },
+  header: { flex: 1, alignItems: 'center' },
+  settingsBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: glass.bg,
+    borderWidth: 1,
+    borderColor: glass.border,
+  },
+  settingsIcon: { fontSize: 18 },
+  savedStrip: { paddingHorizontal: 16, paddingBottom: 6 },
+  place: { fontSize: 26, fontWeight: '600', color: text.primary },
   headerSub: { fontSize: 14, color: text.secondary, marginTop: 2 },
   change: { color: text.primary, fontWeight: '700' },
   scale: { fontSize: 11, color: text.faint, marginTop: 6 },

@@ -5,6 +5,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const KEYS = {
   profile: 'brweather.profile',
   places: 'brweather.savedPlaces',
+  commutes: 'brweather.savedCommutes',
+  quietHours: 'brweather.quietHours',
+  onboarded: 'brweather.onboarded',
   deviceId: 'brweather.deviceId',
   push: 'brweather.push',
 } as const;

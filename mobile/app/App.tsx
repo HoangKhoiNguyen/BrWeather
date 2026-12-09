@@ -11,12 +11,14 @@ import { ProfileProvider } from './src/profile';
 import { initPush } from './src/push';
 import AlertsScreen from './src/screens/AlertsScreen';
 import LocationScreen from './src/screens/LocationScreen';
+import OnboardingScreen from './src/screens/OnboardingScreen';
 import OverviewScreen from './src/screens/OverviewScreen';
 import PlannerScreen from './src/screens/PlannerScreen';
 import RouteScreen from './src/screens/RouteScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import StationDetailScreen from './src/screens/StationDetailScreen';
 import WeatherScreen from './src/screens/WeatherScreen';
+import { KEYS, readJSON } from './src/storage';
 import { glass, skyFor, text } from './src/theme';
 import type { SkyKind } from './src/theme';
 
@@ -71,7 +73,16 @@ function Main() {
   const [station, setStation] = useState<StationSummary | null>(null);
   const [pickingPlace, setPickingPlace] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [onboarded, setOnboarded] = useState(true);
   const [sky, setSky] = useState<SkyKind>('clear-day');
+
+  useEffect(() => {
+    readJSON<boolean>(KEYS.onboarded, false).then(done => {
+      if (!done) {
+        setOnboarded(false);
+      }
+    });
+  }, []);
 
   // US7.2: tapping a push notification opens the alerts tab
   useEffect(
@@ -120,14 +131,16 @@ function Main() {
     setTab(id);
   };
 
-  const screenKey = pickingPlace ? 'place' : settingsOpen ? 'settings' : station ? `station-${station.id}` : tab;
+  const screenKey = !onboarded ? 'onboarding' : pickingPlace ? 'place' : settingsOpen ? 'settings' : station ? `station-${station.id}` : tab;
 
   return (
     <View style={styles.root}>
       <SkyBackground kind={sky} />
       <View style={[styles.content, { paddingTop: insets.top }]}>
         <FadeIn key={screenKey} style={styles.content}>
-          {pickingPlace ? (
+          {!onboarded ? (
+            <OnboardingScreen onDone={() => setOnboarded(true)} />
+          ) : pickingPlace ? (
             <LocationScreen onDone={() => setPickingPlace(false)} />
           ) : settingsOpen ? (
             <SettingsScreen onDone={() => setSettingsOpen(false)} />
@@ -138,9 +151,14 @@ function Main() {
               onOpen={setStation}
               onPickPlace={() => setPickingPlace(true)}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenPlanner={() => selectTab('planner')}
+              onOpenWeather={() => selectTab('weather')}
             />
           ) : tab === 'weather' ? (
-            <WeatherScreen />
+            <WeatherScreen
+              onPickPlace={() => setPickingPlace(true)}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
           ) : tab === 'planner' ? (
             <PlannerScreen />
           ) : tab === 'route' ? (
@@ -150,7 +168,7 @@ function Main() {
           )}
         </FadeIn>
       </View>
-      <TabBar tab={tab} onSelect={selectTab} bottom={insets.bottom} />
+      {onboarded ? <TabBar tab={tab} onSelect={selectTab} bottom={insets.bottom} /> : null}
     </View>
   );
 }

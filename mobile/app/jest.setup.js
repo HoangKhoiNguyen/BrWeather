@@ -16,7 +16,7 @@ jest.mock('@maplibre/maplibre-react-native', () => {
   const React = require('react');
   const { View } = require('react-native');
   const Stub = ({ children }) => React.createElement(View, null, children);
-  return { __esModule: true, Map: Stub, Camera: Stub, Marker: Stub };
+  return { __esModule: true, Map: Stub, Camera: Stub, Marker: Stub, GeoJSONSource: Stub, Layer: Stub };
 });
 
 // On-phone storage (US1.4, US6.3, US7.1): an in-memory stand-in
