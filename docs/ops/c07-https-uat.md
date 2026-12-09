@@ -11,11 +11,11 @@ cd ~/BrWeather
 docker compose -f compose.uat.yml config --quiet
 docker compose -f compose.uat.yml up -d --wait
 curl -fsS http://127.0.0.1:18080/api/v1/health
-tailscale funnel --bg 18080
+sudo tailscale funnel --bg 18080
 tailscale funnel status
 ```
 
-Nếu Tailscale yêu cầu bật Funnel cho tailnet, người quản trị mở đường dẫn mà CLI đưa ra và chấp thuận. Funnel mặc định cấp HTTPS tại `https://<tên-máy>.<tailnet>.ts.net`; dùng chính URL từ `tailscale funnel status`. Proxy chỉ chuyển tiếp đường dẫn `/api/v1/`, trả 404 cho các đường dẫn khác. Chỉ đưa URL này cho người thử sau khi xác nhận API không chứa dữ liệu bí mật.
+Nếu Tailscale yêu cầu bật Funnel cho tailnet, người quản trị mở đường dẫn mà CLI đưa ra và chấp thuận, rồi chạy lại lệnh `sudo tailscale funnel --bg 18080`. Trên EC2, tài khoản `ubuntu` cần `sudo` để lưu cấu hình Funnel. Funnel mặc định cấp HTTPS tại `https://<tên-máy>.<tailnet>.ts.net`; dùng chính URL từ `tailscale funnel status`. Proxy chỉ chuyển tiếp đường dẫn `/api/v1/`, trả 404 cho các đường dẫn khác. Chỉ đưa URL này cho người thử sau khi xác nhận API không chứa dữ liệu bí mật.
 
 Từ máy **không đăng nhập tailnet** (ví dụ điện thoại dùng 4G, tắt Tailscale), mở `https://<URL Funnel>/api/v1/health` và một endpoint dữ liệu như `/api/v1/stations?lat=21.03&lon=105.85`. Health phải trả `{"status":"ok"}` và endpoint dữ liệu phải trả JSON. Ghi lại URL và thời điểm thử trên issue #131. Không dùng IP Tailscale hoặc mạng Wi-Fi có Tailscale để thay cho bước kiểm tra này.
 
@@ -36,7 +36,7 @@ Nếu API qua IP Tailscale hoạt động nhưng loopback không hoạt động,
 ## Tắt sau UAT
 
 ```bash
-tailscale funnel 18080 off
+sudo tailscale funnel --https=443 off
 docker compose -f compose.uat.yml down
 tailscale funnel status
 ```
