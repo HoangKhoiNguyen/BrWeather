@@ -14,7 +14,7 @@ Có hai cách lấy địa chỉ HTTPS (C-07, xem `docs/shared-environment.md` m
 
 | Cách | Địa chỉ | Hợp với |
 |---|---|---|
-| `tailscale funnel 8080` trên máy chủ | `https://<tên-máy>.<tailnet>.ts.net` | UAT ngắn ngày, không cần tên miền |
+| Proxy loopback + Tailscale Funnel (`docs/ops/c07-https-uat.md`) | `https://<tên-máy>.<tailnet>.ts.net` | UAT ngắn ngày, không cần tên miền |
 | Caddy trước `backend` với một tên miền | `https://api.<tên-miền>` | Dùng lâu dài |
 
 Sửa `mobile/app/src/config.ts`:

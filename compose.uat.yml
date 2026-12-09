@@ -1,0 +1,26 @@
+# HTTPS UAT ngắn ngày (C-07). Chạy như project riêng, không thay đổi stack C-03.
+# Tailscale Funnel chỉ proxy tới loopback; Nginx chuyển tiếp vào API trên IP Tailscale.
+name: brweather-uat
+
+services:
+  api-proxy:
+    image: nginx:stable-alpine
+    environment:
+      API_BIND_ADDR: ${API_BIND_ADDR:?Set API_BIND_ADDR to the server Tailscale IP in .env}
+      API_HOST_PORT: ${API_HOST_PORT:-8080}
+    ports:
+      - "127.0.0.1:${UAT_PROXY_PORT:-18080}:8080"
+    volumes:
+      - ./deploy/nginx/uat.conf.template:/etc/nginx/templates/default.conf.template:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/v1/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
