@@ -37,11 +37,30 @@ Log mỗi container giới hạn 3 × 10 MB, nên chạy lâu không làm đầy
 
 ## Phần nhóm cần tự làm
 
-Hai việc dưới đây cần quyết định của nhóm hoặc tài khoản cá nhân, nên không làm sẵn trong repo được.
+Máy chủ và khóa API do người phụ trách quản lý. Không đưa khóa hay mật khẩu vào repo.
 
-### Việc 1 – Máy chủ: Oracle Cloud Always Free (đã chọn 17/11/2026)
+### Máy chủ đang dùng – AWS EC2 cho UAT ngắn ngày
 
-Nhóm dùng **một máy ảo miễn phí của Oracle Cloud (Always Free)**, truy cập qua **Tailscale**. Nếu không đăng ký được Oracle thì dự phòng bằng VPS trả phí nhỏ (vài USD/tháng, 2 vCPU / 2–4 GB RAM, gần Việt Nam như Singapore).
+Nhóm đang chạy Ubuntu 24.04 trên EC2, Docker Compose và Tailscale. Máy này chỉ dự kiến dùng **3–5 ngày**, nên cần kiểm tra chi phí trong AWS Billing và dừng hoặc hủy tài nguyên khi kết thúc UAT. Cấu hình đã thử: `c7i-flex.large`, ổ EBS 40 GiB. Không coi cấu hình này là cam kết miễn phí.
+
+1. Trong EC2, chỉ cho phép SSH từ IP công khai của người quản trị trong lúc cài đặt. Sau khi SSH qua Tailscale hoạt động, có thể bỏ luật SSH công khai. Không mở PostgreSQL `5432` hoặc API `8080` ra Internet.
+2. Cài Docker và Tailscale theo phần **Dựng máy chủ**. Trong `.env`, đặt `DB_BIND_ADDR` và `API_BIND_ADDR` bằng cùng IP Tailscale của EC2. Chạy `scripts/env/up.sh`.
+3. Cài service systemd trong repo để chờ Tailscale gán IP trước khi khởi động Compose. Nếu repo không ở `/home/ubuntu/BrWeather`, sửa `WorkingDirectory`, `ExecStartPre` và đường dẫn script trong `deploy/systemd/brweather-compose.service` trước khi cài:
+
+   ```bash
+   sudo install -m 644 deploy/systemd/brweather-compose.service /etc/systemd/system/brweather-compose.service
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now brweather-compose.service
+   systemctl status brweather-compose.service --no-pager
+   ```
+
+4. Chạy `scripts/env/check-persistence.sh`, rồi `sudo reboot`. Sau khi SSH lại, kiểm tra `systemctl status brweather-compose.service --no-pager`, `scripts/env/status.sh` và `curl -fsS "http://$(tailscale ip -4):8080/api/v1/health"`. Service có thể hiện `active (exited)` vì nó chạy Compose rồi kết thúc; kiểm tra container và API để xác nhận ứng dụng hoạt động.
+
+Docker có thể thử tự khởi động container trước khi Tailscale gán IP và báo lỗi bind cổng. Service systemd sẽ chạy lại Compose sau khi IP xuất hiện. Không dùng riêng `systemctl enable docker` làm phép thử tự khởi động của cấu hình bind vào IP Tailscale.
+
+### Phương án khác – Oracle Cloud Always Free (kế hoạch cũ)
+
+Nếu cần môi trường lâu dài, nhóm có thể cân nhắc Oracle Cloud Always Free, truy cập qua Tailscale. Cần kiểm tra lại hạn mức và điều kiện hiện hành trước khi tạo máy.
 
 **Cấu hình máy:**
 
@@ -55,7 +74,7 @@ Nhóm dùng **một máy ảo miễn phí của Oracle Cloud (Always Free)**, tr
 
 **Rủi ro bị thu hồi khi "nhàn rỗi":** Oracle có thể dừng máy Always Free nếu trong 7 ngày liên tục **cả ba** chỉ số đều dưới 20%: CPU (phân vị 95), mạng, và RAM (riêng máy A1). brWeather chỉ thu dữ liệu mỗi giờ nên CPU và mạng chắc chắn thấp. Vì vậy cách giữ máy là để **RAM luôn trên 20%**: Postgres + backend Java + pipeline dùng khoảng 1,5–2,5 GB, tức khoảng 25–40% của 6 GB, trong khi chỉ khoảng 12–20% của 12 GB. Đó là lý do chọn 6 GB.
 
-- `scripts/env/status.sh` có in tỷ lệ RAM đang dùng. Nếu thấy dưới 25% thì giảm RAM máy (Edit shape) xuống 4 GB.
+- `scripts/env/status.sh` có in tỷ lệ RAM đang dùng; nếu triển khai Oracle, kiểm tra chính sách hiện hành trước khi chọn cấu hình máy.
 - Oracle gửi email báo trước khi dừng máy. Ai giữ tài khoản cần để ý email; máy bị dừng vẫn khởi động lại được, dữ liệu trên ổ đĩa không mất.
 - Cách triệt để: nâng tài khoản lên **Pay As You Go**. Tài nguyên Always Free vẫn miễn phí và không bị thu hồi vì nhàn rỗi, nhưng tạo nhầm tài nguyên ngoài hạn mức sẽ bị tính tiền. Chỉ làm khi người giữ tài khoản chắc chắn kiểm soát được.
 - **Không** dùng script "đốt CPU" giả tải để lách quy định.
@@ -71,12 +90,12 @@ Nhóm dùng **một máy ảo miễn phí của Oracle Cloud (Always Free)**, tr
 7. Khi máy chạy: `ssh ubuntu@<public IP>`, rồi làm tiếp phần **Dựng máy chủ** bên dưới.
 8. Sau khi Tailscale chạy ổn: vào *VCN → Security List* xóa luật mở cổng 22 từ `0.0.0.0/0`, từ đó SSH qua IP Tailscale (`ssh ubuntu@100.x.y.z`).
 
-**Tailscale** (gói Personal miễn phí, phi thương mại, tối đa 6 người dùng): mỗi thành viên cài và đăng nhập cùng một tailnet. VPS có IP `100.x.y.z` chỉ thành viên thấy. Nhờ vậy **không cần mở cổng 5432 hay 8080 ra Internet**.
+**Tailscale**: mỗi thành viên được mời vào tailnet rồi cài và đăng nhập bằng tài khoản được mời. Máy chủ có IP `100.x.y.z` chỉ thành viên được cấp quyền thấy. Nhờ vậy **không cần mở cổng 5432 hay 8080 ra Internet**.
 
 **Lưu ý bảo mật riêng cho VPS có IP công khai:**
 
 - Cổng do Docker mở (`ports:`) **đi vòng qua tường lửa `ufw`**: chặn bằng `ufw` không có tác dụng. Vì vậy trong `.env` của VPS đặt **cả** `DB_BIND_ADDR` **và** `API_BIND_ADDR` bằng IP Tailscale, không dùng `0.0.0.0`.
-- Tường lửa của nhà cung cấp (Oracle: *Security List* của subnet) chỉ mở cổng 22 (SSH). Khi Tailscale chạy ổn, có thể đóng cả cổng 22 và SSH qua Tailscale.
+- Tường lửa của nhà cung cấp (AWS: EC2 Security Group; Oracle: Security List) chỉ mở cổng 22 cho IP quản trị lúc cài đặt. Khi Tailscale chạy ổn, có thể đóng cổng 22 công khai và SSH qua Tailscale.
 - Đăng nhập SSH bằng khóa, tắt đăng nhập bằng mật khẩu.
 - Mở API ra Internet cho người thử UAT là việc của C-07 (HTTPS), không làm ở C-03.
 
@@ -118,15 +137,15 @@ cp .env.example .env && nano .env
 # 4. Khởi động (lần đầu build mất vài phút)
 scripts/env/up.sh
 
-# 5. Kiểm tra
+# 5. Kiểm tra; trên EC2 cài service systemd theo mục AWS trước khi reboot
 scripts/env/status.sh
 scripts/env/check-persistence.sh      # tiêu chí "không mất dữ liệu khi khởi động lại"
-sudo reboot                           # thử thật: sau khi VPS lên lại, chạy status.sh, mọi thứ phải tự chạy
+sudo reboot                           # thử thật: sau khi máy lên lại, chạy status.sh
 ```
 
 `up.sh` từ chối chạy khi mật khẩu còn là `change-me`, và tự tạo volume `brweather_shared_pgdata` ở lần đầu.
 
-Docker tự khởi động khi VPS bật lại (`systemctl enable docker` ở bước 1), và các container có `restart: unless-stopped` sẽ tự chạy theo.
+Docker tự khởi động khi máy bật lại. Khi các cổng bind vào IP Tailscale, cần thêm service systemd ở mục AWS để chờ IP trước khi chạy Compose.
 
 **Cập nhật khi `main` có code mới:**
 
@@ -137,6 +156,8 @@ git pull && scripts/env/up.sh        # build lại image, chạy migration mới
 ## Thành viên kết nối vào
 
 Cài Tailscale, đăng nhập cùng tailnet, rồi dùng IP máy chủ `100.x.y.z`:
+
+Nếu nhận email mời vào tailnet: mở lời mời, đăng nhập đúng tài khoản được mời, cài Tailscale trên máy và bật kết nối. Chạy `tailscale status` để thấy máy chủ; nếu dùng Windows, có thể kiểm tra `Test-NetConnection 100.x.y.z -Port 5432`. Sau đó thử API bằng lệnh trong bảng dưới. Thành viên đã xác nhận truy cập API, kết nối PostgreSQL và chạy `SELECT 1` trên môi trường EC2.
 
 | Muốn | Cách |
 |---|---|
