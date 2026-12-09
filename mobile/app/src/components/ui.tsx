@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 
@@ -244,21 +244,61 @@ export function BarChart({
   marks?: ChartMark[];
   axisLabel?: (iso: string) => string;
 }) {
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    setSelectedIdx(null);
+  }, [data]);
+
   if (data.length === 0) {
     return <Text style={styles.chartEmpty}>Không có dữ liệu</Text>;
   }
   const max = Math.max(1, ...data.map(p => p.value ?? 0));
   const ticks = [0, Math.floor(data.length / 3), Math.floor((2 * data.length) / 3), data.length - 1];
+  const selected = selectedIdx !== null && selectedIdx < data.length ? data[selectedIdx] : null;
+  const selectedMark = selected ? markColorAt(selected.time, marks) : null;
+  const selectedLevel = selected ? pm25Level(selected.value) : null;
+
   return (
     <View>
-      <View style={[styles.chart, { height }]}>
-        {data.map((p, i) => (
-          <View key={p.time} style={styles.barSlot}>
-            {p.value !== null ? (
-              <Bar value={p.value} max={max} height={height} index={i} forecast={variant === 'forecast'} />
-            ) : null}
+      {selected ? (
+        <View style={styles.tooltip} accessibilityLiveRegion="polite">
+          <View style={styles.tooltipRow}>
+            <Text style={styles.tooltipTime}>
+              {vnTime(selected.time)} · {vnDay(selected.time, true)} · {variant === 'forecast' ? 'Dự báo' : 'Số đo'}
+            </Text>
+            <Pressable onPress={() => setSelectedIdx(null)} accessibilityLabel="Đóng chi tiết giờ">
+              <Text style={styles.tooltipClose}>✕</Text>
+            </Pressable>
           </View>
-        ))}
+          <View style={styles.tooltipRow}>
+            <Text style={[styles.tooltipValue, selectedLevel ? { color: selectedLevel.color } : null]}>
+              {selected.value === null
+                ? 'Không có dữ liệu'
+                : `${String(Math.round(selected.value * 10) / 10).replace('.', ',')} µg/m³ · ${selectedLevel?.label ?? ''}`}
+            </Text>
+            {selectedMark ? <Text style={styles.tooltipFlag}>⚠️ Bất thường</Text> : null}
+          </View>
+        </View>
+      ) : (
+        <Text style={styles.chartHint}>Chạm vào cột bất kỳ để xem số liệu từng giờ</Text>
+      )}
+      <View style={[styles.chart, { height }]}>
+        {data.map((p, i) => {
+          const isSelected = i === selectedIdx;
+          return (
+            <Pressable
+              key={p.time}
+              onPress={() => setSelectedIdx(prev => (prev === i ? null : i))}
+              accessibilityRole="button"
+              accessibilityLabel={`${vnTime(p.time)}, ${p.value === null ? 'không có dữ liệu' : `${Math.round(p.value)} microgam`}`}
+              style={[styles.barSlot, isSelected && styles.barSlotSelected]}>
+              {p.value !== null ? (
+                <Bar value={p.value} max={max} height={height} index={i} forecast={variant === 'forecast'} />
+              ) : null}
+            </Pressable>
+          );
+        })}
       </View>
       {marks.length > 0 ? (
         <View style={styles.markRow} accessibilityLabel="Các giờ có bất thường được đánh dấu bằng chấm màu">
@@ -353,7 +393,23 @@ const styles = StyleSheet.create({
   gaugeLabel: { position: 'absolute', fontSize: 10, color: text.faint },
   gaugeLabelEnd: { right: 0 },
   chart: { flexDirection: 'row', alignItems: 'flex-end' },
-  barSlot: { flex: 1, marginHorizontal: 1.5, justifyContent: 'flex-end', height: '100%' },
+  chartHint: { fontSize: 11, color: text.faint, marginBottom: 8 },
+  tooltip: {
+    backgroundColor: glass.strong,
+    borderWidth: 1,
+    borderColor: glass.border,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 10,
+  },
+  tooltipRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  tooltipTime: { fontSize: 11, color: text.secondary, fontWeight: '600' },
+  tooltipClose: { fontSize: 13, color: text.faint, paddingHorizontal: 4 },
+  tooltipValue: { fontSize: 15, fontWeight: '800', color: text.primary, marginTop: 2 },
+  tooltipFlag: { fontSize: 11, fontWeight: '700', color: pmColors.moderate, marginTop: 2 },
+  barSlot: { flex: 1, marginHorizontal: 1.5, justifyContent: 'flex-end', height: '100%', borderRadius: 4 },
+  barSlotSelected: { backgroundColor: 'rgba(255,255,255,0.18)' },
   bar: { borderRadius: 4, transformOrigin: 'bottom' },
   axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   markRow: { flexDirection: 'row', height: 10, marginTop: 4 },

@@ -50,6 +50,10 @@ spec/
     ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (JSON trung lập ngôn ngữ + pytest)
     ├── contracts/test-cases.md                # Hợp đồng JSON cho rules/planner_cases.json & rules/alert_cases.json
     └── tasks.md                               # Danh sách task T701–T705 (#114 & #119)
+└── 008-mobile-ux-and-capabilities/            # Nâng cấp UX Mobile & Mở khóa năng lực Backend: Briefing 5s, Onboarding, Map Picker, RouteMap, Nồm ẩm, Quiet Hours
+    ├── spec.md                                # Đặc tả User Stories (Given/When/Then), Edge Cases & Success Criteria
+    ├── plan.md                                # Kế hoạch kỹ thuật & Constitution Check (G1–G5 PASS)
+    └── tasks.md                               # Danh sách task T801–T815 đã hoàn thành & kiểm thử
 ```
 
 ## Quy trình làm việc theo Spec-Kit

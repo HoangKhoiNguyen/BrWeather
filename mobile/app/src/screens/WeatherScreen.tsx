@@ -1,14 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Animated, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { getWeather } from '../api/client';
 import type { Weather, WeatherFlag } from '../api/types';
-import { FadeIn, useCountUp, useGrow } from '../components/anim';
+import { FadeIn, PressScale, useCountUp, useGrow } from '../components/anim';
 import { OfficialWarningsCard } from '../components/OfficialWarningsCard';
 import { WeatherHeroIcon } from '../components/sky';
 import { Glass, SampleBanner, SectionTitle, fmt, vnDay, vnTime, weatherInfo } from '../components/ui';
 import { useLocation } from '../location';
-import { STALE_HOURS, glass, isStale, skyFor, tempRamp, text, uvRamp, vnHourOf } from '../theme';
+import { STALE_HOURS, glass, isStale, pmColors, skyFor, tempRamp, text, uvRamp, vnHourOf } from '../theme';
+import { buildLifestyleInsights } from '../utils/lifestyle';
+import type { InsightTone } from '../utils/lifestyle';
 
 // The API sends one decimal (e.g. 19.5); whole degrees keep the layout on one line
 const fmtDeg = (v: number | null): string => (v === null ? '–' : `${Math.round(v)}°`);
@@ -33,24 +35,47 @@ export function windFrom(deg: number): string {
   return COMPASS_POINTS[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 }
 
-export default function WeatherScreen() {
+export default function WeatherScreen({
+  onPickPlace,
+  onOpenSettings,
+}: {
+  onPickPlace?: () => void;
+  onOpenSettings?: () => void;
+} = {}) {
   const { place } = useLocation();
   const [w, setW] = useState<Weather | null>(null);
   const [error, setError] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    setError(false);
+    try {
+      setW(await getWeather(place.lat, place.lon));
+    } catch {
+      setError(true);
+    }
+  }, [place]);
 
   useEffect(() => {
     setW(null);
-    setError(false);
-    getWeather(place.lat, place.lon).then(setW, () => setError(true));
-  }, [place]);
+    load();
+  }, [load]);
+
+  const refresh = async () => {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  };
 
   if (error) {
     return (
-      <View style={styles.errorBox}>
+      <ScrollView
+        contentContainerStyle={styles.errorBox}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#fff" colors={['#1F6FD1']} />}>
         <Glass>
-          <Text style={styles.errorText}>Chưa có dữ liệu thời tiết cho {place.label}. Thử chọn địa điểm khác hoặc quay lại sau.</Text>
+          <Text style={styles.errorText}>Chưa có dữ liệu thời tiết cho {place.label}. Kéo xuống để thử lại hoặc chọn địa điểm khác.</Text>
         </Glass>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -62,11 +87,32 @@ export default function WeatherScreen() {
   const today = w.daily[0];
   const stale = isStale(w.fetchedAt);
   const dew = dewPointC(w.current.temperatureC, w.current.humidityPct);
+  const insights = buildLifestyleInsights(w, dew);
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView
+      contentContainerStyle={styles.content}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor="#fff" colors={['#1F6FD1']} />}>
       <FadeIn style={styles.hero}>
-        <Text style={styles.place}>{place.label}</Text>
+        <View style={styles.topRow}>
+          <View style={styles.topSide} />
+          {onPickPlace ? (
+            <PressScale onPress={onPickPlace} accessibilityLabel="Đổi địa điểm" style={styles.placeBtn}>
+              <Text style={styles.place} numberOfLines={1}>
+                📍 {place.label} ▾
+              </Text>
+            </PressScale>
+          ) : (
+            <Text style={styles.place}>{place.label}</Text>
+          )}
+          {onOpenSettings ? (
+            <PressScale onPress={onOpenSettings} accessibilityLabel="Mở cài đặt" style={styles.settingsBtn}>
+              <Text style={styles.settingsIcon}>⚙️</Text>
+            </PressScale>
+          ) : (
+            <View style={styles.topSide} />
+          )}
+        </View>
         <WeatherHeroIcon code={w.current.weatherCode} night={night} />
         <BigTemp value={w.current.temperatureC} />
         <Text style={styles.condition}>{weatherInfo(w.current.weatherCode, night).label}</Text>
@@ -147,8 +193,8 @@ export default function WeatherScreen() {
           <SectionTitle icon="📅">Dự báo 7 ngày (°C)</SectionTitle>
           <DailyList weather={w} />
           <Text style={styles.issued}>
-            Dự báo {w.source} (dữ liệu mô hình), phát hành {vnTime(w.fetchedAt)} {vnDay(w.fetchedAt)}. 💧 = khả năng mưa
-            cao nhất trong ngày; ↑↓ = giờ mặt trời mọc, lặn.
+            Chạm vào từng ngày để xem chi tiết. Dự báo {w.source} (dữ liệu mô hình), phát hành {vnTime(w.fetchedAt)}{' '}
+            {vnDay(w.fetchedAt)}. 💧 = khả năng mưa cao nhất trong ngày; ↑↓ = giờ mặt trời mọc, lặn.
           </Text>
         </Glass>
       </FadeIn>
@@ -187,6 +233,28 @@ export default function WeatherScreen() {
         </View>
       </FadeIn>
 
+      <FadeIn delay={500}>
+        <Glass>
+          <SectionTitle icon="🧭">Đời sống & Nồm ẩm Hà Nội</SectionTitle>
+          {insights.map((it, idx) => (
+            <View key={it.id} style={[styles.insightRow, idx > 0 && styles.dayLine]}>
+              <Text style={styles.insightIcon}>{it.icon}</Text>
+              <View style={styles.insightMain}>
+                <View style={styles.insightHead}>
+                  <Text style={styles.insightTitle}>{it.title}</Text>
+                  <Text style={[styles.insightLabel, { color: TONE_COLOR[it.tone] }]}>{it.label}</Text>
+                </View>
+                <Text style={styles.insightDetail}>{it.detail}</Text>
+              </View>
+            </View>
+          ))}
+          <Text style={styles.issued}>
+            Gợi ý tham khảo tính từ dữ liệu mô hình {w.source}, cập nhật {vnTime(w.fetchedAt)}. Không thay thế tư vấn
+            chuyên môn.
+          </Text>
+        </Glass>
+      </FadeIn>
+
       <FadeIn delay={600}>
         <OfficialWarningsCard />
       </FadeIn>
@@ -206,7 +274,15 @@ function orNoData(v: number | null, unit = ''): string {
   return v === null ? NO_DATA : fmt(v, unit);
 }
 
+const TONE_COLOR: Record<InsightTone, string> = {
+  good: pmColors.good,
+  medium: pmColors.moderate,
+  bad: pmColors.veryHigh,
+  unknown: text.faint,
+};
+
 function DailyList({ weather }: { weather: Weather }) {
+  const [expanded, setExpanded] = useState<string | null>(null);
   const mins = weather.daily.map(d => d.minC ?? 0);
   const maxs = weather.daily.map(d => d.maxC ?? 0);
   const lo = Math.min(...mins);
@@ -214,29 +290,59 @@ function DailyList({ weather }: { weather: Weather }) {
   const span = Math.max(1, hi - lo);
   return (
     <View>
-      {weather.daily.map((d, i) => (
-        <View key={d.date} style={[styles.day, i > 0 && styles.dayLine]}>
-          <View style={styles.dayNameBox}>
-            <Text style={styles.dayName}>
-              {vnDay(d.date, true)}
-              {d.flags.length > 0 ? ' ⚠️' : ''}
-            </Text>
-            <Text style={styles.daySun}>
-              ↑{d.sunrise ? vnTime(d.sunrise) : '–'} ↓{d.sunset ? vnTime(d.sunset) : '–'}
-            </Text>
+      {weather.daily.map((d, i) => {
+        const open = expanded === d.date;
+        const info = weatherInfo(d.weatherCode);
+        return (
+          <View key={d.date} style={i > 0 && styles.dayLine}>
+            <Pressable
+              onPress={() => setExpanded(prev => (prev === d.date ? null : d.date))}
+              accessibilityRole="button"
+              accessibilityLabel={`Chi tiết thời tiết ${vnDay(d.date)}`}
+              style={styles.day}>
+              <View style={styles.dayNameBox}>
+                <Text style={styles.dayName}>
+                  {vnDay(d.date, true)}
+                  {d.flags.length > 0 ? ' ⚠️' : ''}
+                </Text>
+                <Text style={styles.daySun}>
+                  ↑{d.sunrise ? vnTime(d.sunrise) : '–'} ↓{d.sunset ? vnTime(d.sunset) : '–'}
+                </Text>
+              </View>
+              <View style={styles.dayIconBox}>
+                <Text style={styles.dayIcon}>{info.icon}</Text>
+                <Text style={styles.dayRain}>
+                  💧{d.precipitationProbMaxPct === null ? '–' : `${Math.round(d.precipitationProbMaxPct)}%`}
+                </Text>
+                {(d.precipitationMm ?? 0) > 0 ? <Text style={styles.dayRain}>{fmtNum(d.precipitationMm ?? 0)} mm</Text> : null}
+              </View>
+              <Text style={styles.dayMin}>{fmtDeg(d.minC)}</Text>
+              <RangeBar left={((d.minC ?? lo) - lo) / span} right={((d.maxC ?? hi) - lo) / span} index={i} />
+              <Text style={styles.dayMax}>{fmtDeg(d.maxC)}</Text>
+            </Pressable>
+            {open ? (
+              <View style={styles.dayDetail}>
+                <Text style={styles.dayDetailTitle}>
+                  {vnDay(d.date)} · {info.label}
+                </Text>
+                <Text style={styles.dayDetailText}>
+                  Nhiệt độ: {fmtDegC(d.minC)} – {fmtDegC(d.maxC)} · Khả năng mưa tối đa:{' '}
+                  {d.precipitationProbMaxPct === null ? NO_DATA : `${Math.round(d.precipitationProbMaxPct)}%`} · Tổng mưa:{' '}
+                  {d.precipitationMm === null ? NO_DATA : `${fmtNum(d.precipitationMm)} mm`}
+                </Text>
+                <Text style={styles.dayDetailText}>
+                  Mặt trời mọc: {d.sunrise ? vnTime(d.sunrise) : NO_DATA} · Lặn: {d.sunset ? vnTime(d.sunset) : NO_DATA}
+                </Text>
+                {d.flags.map((f, idx) => (
+                  <Text key={`${f.code}-${idx}`} style={styles.dayDetailFlag}>
+                    ⚠️ {f.label} (ngưỡng {f.threshold})
+                  </Text>
+                ))}
+              </View>
+            ) : null}
           </View>
-          <View style={styles.dayIconBox}>
-            <Text style={styles.dayIcon}>{weatherInfo(d.weatherCode).icon}</Text>
-            <Text style={styles.dayRain}>
-              💧{d.precipitationProbMaxPct === null ? '–' : `${Math.round(d.precipitationProbMaxPct)}%`}
-            </Text>
-            {(d.precipitationMm ?? 0) > 0 ? <Text style={styles.dayRain}>{fmtNum(d.precipitationMm ?? 0)} mm</Text> : null}
-          </View>
-          <Text style={styles.dayMin}>{fmtDeg(d.minC)}</Text>
-          <RangeBar left={((d.minC ?? lo) - lo) / span} right={((d.maxC ?? hi) - lo) / span} index={i} />
-          <Text style={styles.dayMax}>{fmtDeg(d.maxC)}</Text>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }
@@ -374,8 +480,22 @@ const styles = StyleSheet.create({
   loading: { marginTop: 120 },
   errorBox: { marginTop: 120, paddingHorizontal: 16 },
   errorText: { color: '#fff', fontSize: 15, lineHeight: 22 },
-  hero: { alignItems: 'center', paddingTop: 16, paddingBottom: 18 },
-  place: { fontSize: 30, fontWeight: '500', color: text.primary, marginBottom: 4 },
+  hero: { alignItems: 'center', paddingTop: 14, paddingBottom: 18 },
+  topRow: { flexDirection: 'row', alignItems: 'center', width: '100%', paddingHorizontal: 16, marginBottom: 4 },
+  topSide: { width: 40 },
+  placeBtn: { flex: 1, alignItems: 'center' },
+  settingsBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: glass.bg,
+    borderWidth: 1,
+    borderColor: glass.border,
+  },
+  settingsIcon: { fontSize: 18 },
+  place: { fontSize: 26, fontWeight: '500', color: text.primary, textAlign: 'center' },
   temp: {
     fontSize: 104,
     fontWeight: '200',
@@ -424,6 +544,22 @@ const styles = StyleSheet.create({
   hourRain: { fontSize: 11, fontWeight: '700', color: '#8FD3FF', height: 16, marginBottom: 2 },
   hourTemp: { fontSize: 19, fontWeight: '500', color: text.primary },
   day: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: 8 },
+  dayDetail: {
+    backgroundColor: glass.highlight,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 10,
+  },
+  dayDetailTitle: { fontSize: 13, fontWeight: '700', color: text.primary, marginBottom: 4 },
+  dayDetailText: { fontSize: 12, lineHeight: 18, color: text.secondary },
+  dayDetailFlag: { fontSize: 12, lineHeight: 18, color: pmColors.moderate, fontWeight: '600', marginTop: 4 },
+  insightRow: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 10, gap: 12 },
+  insightIcon: { fontSize: 22, marginTop: 2 },
+  insightMain: { flex: 1 },
+  insightHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  insightTitle: { fontSize: 14, fontWeight: '700', color: text.primary },
+  insightLabel: { fontSize: 12, fontWeight: '800' },
+  insightDetail: { fontSize: 12, lineHeight: 17, color: text.secondary, marginTop: 3 },
   dayLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: glass.border },
   dayNameBox: { width: 84 },
   dayName: { fontSize: 16, fontWeight: '600', color: text.primary },

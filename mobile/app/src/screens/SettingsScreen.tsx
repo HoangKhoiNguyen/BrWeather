@@ -6,7 +6,16 @@ import { FadeIn, PressScale } from '../components/anim';
 import { Glass, SectionTitle } from '../components/ui';
 import { PROFILES, useProfile } from '../profile';
 import { clearAll } from '../storage';
-import { glass, pmColors, text } from '../theme';
+import { PM_SCALE_NAME, glass, pmColors, text } from '../theme';
+
+const PM_LEGEND: Array<{ range: string; label: string; color: string }> = [
+  { range: '0 – 25 µg/m³', label: 'Tốt', color: pmColors.good },
+  { range: '25 – 50 µg/m³', label: 'Trung bình', color: pmColors.moderate },
+  { range: '50 – 80 µg/m³', label: 'Kém', color: pmColors.high },
+  { range: '80 – 150 µg/m³', label: 'Xấu', color: pmColors.veryHigh },
+  { range: '150 – 250 µg/m³', label: 'Rất xấu', color: pmColors.veryBad },
+  { range: '> 250 µg/m³', label: 'Nguy hại', color: pmColors.hazardous },
+];
 
 /** Settings (US6.3): the sensitive group, kept only on this phone. */
 export default function SettingsScreen({ onDone }: { onDone: () => void }) {
@@ -47,6 +56,35 @@ export default function SettingsScreen({ onDone }: { onDone: () => void }) {
       </FadeIn>
 
       <FadeIn delay={100}>
+        <Glass>
+          <SectionTitle icon="📊">Thang đo PM2.5</SectionTitle>
+          <Text style={styles.meta}>{PM_SCALE_NAME}. App hiển thị trực tiếp nồng độ µg/m³, không tự quy đổi sang AQI.</Text>
+          <View style={styles.legendList}>
+            {PM_LEGEND.map(item => (
+              <View key={item.range} style={styles.legendRow}>
+                <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+                <Text style={styles.legendRange}>{item.range}</Text>
+                <Text style={[styles.legendLabel, { color: item.color }]}>{item.label}</Text>
+              </View>
+            ))}
+          </View>
+        </Glass>
+      </FadeIn>
+
+      <FadeIn delay={150}>
+        <Glass>
+          <SectionTitle icon="📚">Nguồn dữ liệu & Minh bạch</SectionTitle>
+          <Text style={styles.meta}>
+            • Chất lượng không khí (PM2.5): OpenAQ (số đo trạm thực tế).{'\n'}
+            • Thời tiết & Dự báo: Open-Meteo (CC BY 4.0, dữ liệu mô hình).{'\n'}
+            • Điểm cháy vệ tinh: NASA FIRMS (bối cảnh tham khảo).{'\n'}
+            • Bản đồ & Tuyến đường: OpenStreetMap / MapLibre / Mapbox.{'\n'}
+            • Mọi giờ hiển thị theo giờ Việt Nam (UTC+7); giờ thiếu dữ liệu luôn ghi “Không có dữ liệu”.
+          </Text>
+        </Glass>
+      </FadeIn>
+
+      <FadeIn delay={200}>
         <Glass>
           <SectionTitle icon="🗑️">Dữ liệu trên máy</SectionTitle>
           <Text style={styles.meta}>
@@ -98,4 +136,9 @@ const styles = StyleSheet.create({
   check: { fontSize: 18, fontWeight: '800', color: pmColors.good },
   clear: { marginTop: 12, alignSelf: 'flex-start', paddingVertical: 9, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: glass.border },
   clearText: { fontSize: 14, fontWeight: '700', color: text.primary },
+  legendList: { marginTop: 10, gap: 8 },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  legendDot: { width: 10, height: 10, borderRadius: 5 },
+  legendRange: { fontSize: 13, color: text.primary, width: 112 },
+  legendLabel: { fontSize: 13, fontWeight: '700', flex: 1 },
 });

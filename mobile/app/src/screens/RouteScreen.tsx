@@ -1,12 +1,18 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { getRouteConditions } from '../api/client';
 import type { RouteConditions, RoutePlace, RoutePoint, RouteRequest } from '../api/types';
 import { FadeIn, PressScale } from '../components/anim';
+import { MapPinPicker, PIN_COLORS } from '../components/MapPinPicker';
+import { RouteMap } from '../components/RouteMap';
 import { Chip, Glass, SectionTitle, vnDay, vnTime, weatherInfo } from '../components/ui';
 import { DEFAULT_PLACE, DISTRICTS, useLocation, useSavedPlaces } from '../location';
 import { glass, pm25Level, pmColors, text } from '../theme';
+import { MAX_SAVED_COMMUTES, useSavedCommutes } from '../utils/commutes';
+import type { SavedCommute } from '../utils/commutes';
+import { coordLabel, reverseGeocode, searchHanoiPlaces } from '../utils/geocode';
+import type { GeoCandidate } from '../utils/geocode';
 
 const PROFILES: Array<{ id: RouteRequest['profile']; label: string }> = [
   { id: 'driving', label: '🛵 Xe máy / ô tô' },
@@ -47,6 +53,7 @@ function PlacePicker({ value, onChange, choices }: { value: RoutePlace; onChange
 export default function RouteScreen() {
   const { place } = useLocation();
   const saved = useSavedPlaces();
+  const commutes = useSavedCommutes();
   const choices: RoutePlace[] = [
     { label: place.label, lat: place.lat, lon: place.lon },
     ...saved.places.map(p => ({ label: `⭐ ${p.name}`, lat: p.lat, lon: p.lon })),
@@ -60,15 +67,69 @@ export default function RouteScreen() {
   const [windowIndex, setWindowIndex] = useState(0);
   const [result, setResult] = useState<RouteConditions | null>(null);
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [commuteName, setCommuteName] = useState('');
+  const [commuteErr, setCommuteErr] = useState<string | null>(null);
+  const [pickerMode, setPickerMode] = useState<'none' | 'map' | 'search'>('none');
+  const [targetEnd, setTargetEnd] = useState<'from' | 'to'>('from');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<GeoCandidate[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchErr, setSearchErr] = useState<string | null>(null);
 
-  const run = () => {
+  const applyCustomPlace = (which: 'from' | 'to', placeObj: RoutePlace) => {
+    if (which === 'from') {
+      setFrom(placeObj);
+    } else {
+      setTo(placeObj);
+    }
+  };
+
+  const handleMapPick = (lat: number, lon: number) => {
+    const which = targetEnd;
+    const initial: RoutePlace = {
+      label: coordLabel(which === 'from' ? 'Điểm A' : 'Điểm B', lat, lon),
+      lat,
+      lon,
+    };
+    applyCustomPlace(which, initial);
+    reverseGeocode(lat, lon).then(name => {
+      if (name) {
+        applyCustomPlace(which, { label: name, lat, lon });
+      }
+    });
+  };
+
+  const runSearch = () => {
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setSearchErr('Nhập ít nhất 2 ký tự (ví dụ: Hồ Gươm, Bách Khoa).');
+      return;
+    }
+    setSearching(true);
+    setSearchErr(null);
+    searchHanoiPlaces(q).then(
+      rows => {
+        setSearchResults(rows);
+        if (rows.length === 0) {
+          setSearchErr('Không tìm thấy địa điểm phù hợp ở Hà Nội.');
+        }
+        setSearching(false);
+      },
+      () => {
+        setSearchErr('Không tìm kiếm được lúc này. Hãy thử chấm trực tiếp trên bản đồ.');
+        setSearching(false);
+      },
+    );
+  };
+
+  const runFor = (f: RoutePlace, t: RoutePlace, p: RouteRequest['profile']) => {
     const w = WINDOWS[windowIndex];
     setState('loading');
     setResult(null);
     getRouteConditions({
-      from,
-      to,
-      profile,
+      from: f,
+      to: t,
+      profile: p,
       departAt: departAfter(departIn),
       windowStartHour: w?.start ?? null,
       windowEndHour: w?.end ?? null,
@@ -81,6 +142,30 @@ export default function RouteScreen() {
     );
   };
 
+  const run = () => runFor(from, to, profile);
+
+  const swap = () => {
+    setFrom(to);
+    setTo(from);
+  };
+
+  const saveCommute = () => {
+    try {
+      commutes.add({ name: commuteName, from, to, profile });
+      setCommuteName('');
+      setCommuteErr(null);
+    } catch (e) {
+      setCommuteErr((e as Error).message);
+    }
+  };
+
+  const openCommute = (c: SavedCommute) => {
+    setFrom(c.from);
+    setTo(c.to);
+    setProfile(c.profile);
+    runFor(c.from, c.to, c.profile);
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <FadeIn style={styles.header}>
@@ -88,13 +173,151 @@ export default function RouteScreen() {
         <Text style={styles.subtitle}>Thời tiết, bụi mịn và bất thường tại vài điểm trên tuyến</Text>
       </FadeIn>
 
+      <FadeIn delay={60}>
+        <Glass>
+          <SectionTitle icon="⭐">Tuyến đi quen thuộc</SectionTitle>
+          {commutes.commutes.length === 0 ? (
+            <Text style={styles.note}>Chưa lưu tuyến nào. Chọn Điểm đi → Điểm đến bên dưới rồi lưu để xem 1 chạm.</Text>
+          ) : (
+            commutes.commutes.map(c => (
+              <View key={c.id} style={styles.commuteRow}>
+                <PressScale
+                  onPress={() => openCommute(c)}
+                  accessibilityLabel={`Xem tuyến ${c.name}`}
+                  style={styles.commuteMain}>
+                  <Text style={styles.commuteTitle}>{c.name}</Text>
+                  <Text style={styles.commuteSub}>
+                    {c.from.label} → {c.to.label} · {PROFILES.find(p => p.id === c.profile)?.label ?? c.profile}
+                  </Text>
+                </PressScale>
+                <PressScale
+                  onPress={() => commutes.remove(c.id)}
+                  accessibilityLabel={`Xóa tuyến ${c.name}`}
+                  style={styles.commuteDel}>
+                  <Text style={styles.commuteDelText}>✕</Text>
+                </PressScale>
+              </View>
+            ))
+          )}
+          <View style={styles.saveRow}>
+            <TextInput
+              value={commuteName}
+              onChangeText={setCommuteName}
+              placeholder="Tên tuyến (vd: Đi làm sáng)"
+              placeholderTextColor={text.faint}
+              maxLength={30}
+              style={styles.input}
+              accessibilityLabel="Tên tuyến đường cần lưu"
+            />
+            <PressScale onPress={saveCommute} accessibilityLabel="Lưu tuyến hiện tại" style={styles.saveBtn}>
+              <Text style={styles.saveText}>Lưu</Text>
+            </PressScale>
+          </View>
+          <Text style={styles.note}>
+            {commuteErr ?? `Lưu tối đa ${MAX_SAVED_COMMUTES} tuyến trên máy này, không cần đăng nhập.`}
+          </Text>
+        </Glass>
+      </FadeIn>
+
       <FadeIn delay={100}>
         <Glass>
-          <SectionTitle icon="🟢">Điểm đi</SectionTitle>
+          <View style={styles.sectionRow}>
+            <SectionTitle icon="🟢">Điểm đi (A)</SectionTitle>
+            <PressScale onPress={swap} accessibilityLabel="Đảo điểm đi và điểm đến" style={styles.swapBtn}>
+              <Text style={styles.swapText}>⇄ Đảo chiều</Text>
+            </PressScale>
+          </View>
+          <Text style={styles.selectedPlace} numberOfLines={1}>
+            Đang chọn: {from.label}
+          </Text>
           <PlacePicker value={from} onChange={setFrom} choices={choices} />
           <View style={styles.gap} />
-          <SectionTitle icon="🔴">Điểm đến</SectionTitle>
+          <SectionTitle icon="🔴">Điểm đến (B)</SectionTitle>
+          <Text style={styles.selectedPlace} numberOfLines={1}>
+            Đang chọn: {to.label}
+          </Text>
           <PlacePicker value={to} onChange={setTo} choices={choices} />
+
+          <View style={styles.customTools}>
+            <Chip
+              label="📍 Chấm trên bản đồ"
+              selected={pickerMode === 'map'}
+              onPress={() => setPickerMode(m => (m === 'map' ? 'none' : 'map'))}
+            />
+            <Chip
+              label="🔍 Tìm địa chỉ"
+              selected={pickerMode === 'search'}
+              onPress={() => setPickerMode(m => (m === 'search' ? 'none' : 'search'))}
+            />
+          </View>
+
+          {pickerMode !== 'none' ? (
+            <View style={styles.pickerPanel}>
+              <View style={styles.chips}>
+                <Chip
+                  label="🟢 Đặt Điểm đi (A)"
+                  selected={targetEnd === 'from'}
+                  onPress={() => setTargetEnd('from')}
+                />
+                <Chip
+                  label="🔴 Đặt Điểm đến (B)"
+                  selected={targetEnd === 'to'}
+                  onPress={() => setTargetEnd('to')}
+                />
+              </View>
+
+              {pickerMode === 'map' ? (
+                <MapPinPicker
+                  pins={[
+                    { id: 'pick-a', badge: 'A', color: PIN_COLORS.from, lat: from.lat, lon: from.lon, label: from.label },
+                    { id: 'pick-b', badge: 'B', color: PIN_COLORS.to, lat: to.lat, lon: to.lon, label: to.label },
+                  ]}
+                  onPick={handleMapPick}
+                  hint={
+                    targetEnd === 'from'
+                      ? 'Chạm bất kỳ vị trí nào trên bản đồ để đặt Điểm đi (A). Nguồn bản đồ: OpenStreetMap.'
+                      : 'Chạm bất kỳ vị trí nào trên bản đồ để đặt Điểm đến (B). Nguồn bản đồ: OpenStreetMap.'
+                  }
+                />
+              ) : (
+                <View>
+                  <View style={styles.saveRow}>
+                    <TextInput
+                      value={searchQuery}
+                      onChangeText={setSearchQuery}
+                      onSubmitEditing={runSearch}
+                      returnKeyType="search"
+                      placeholder="Tìm địa chỉ Hà Nội (vd: Hồ Gươm, Keangnam)"
+                      placeholderTextColor={text.faint}
+                      style={styles.input}
+                      accessibilityLabel="Tìm địa chỉ Hà Nội"
+                    />
+                    <PressScale onPress={runSearch} accessibilityLabel="Tìm kiếm địa chỉ" style={styles.saveBtn}>
+                      {searching ? <ActivityIndicator color="#0B1530" size="small" /> : <Text style={styles.saveText}>Tìm</Text>}
+                    </PressScale>
+                  </View>
+                  {searchErr ? <Text style={styles.note}>{searchErr}</Text> : null}
+                  {searchResults.map((r, idx) => (
+                    <PressScale
+                      key={`${r.lat},${r.lon}-${idx}`}
+                      onPress={() => {
+                        applyCustomPlace(targetEnd, { label: r.label, lat: r.lat, lon: r.lon });
+                        setSearchResults([]);
+                        setSearchQuery('');
+                      }}
+                      style={styles.searchResultRow}>
+                      <Text style={styles.commuteTitle}>{r.label}</Text>
+                      <Text style={styles.commuteSub} numberOfLines={1}>
+                        {r.subtitle}
+                      </Text>
+                    </PressScale>
+                  ))}
+                  <Text style={styles.note}>Tìm kiếm địa chỉ qua OpenStreetMap Nominatim (khu vực Hà Nội).</Text>
+                </View>
+              )}
+            </View>
+          ) : null}
+
           <View style={styles.gap} />
           <SectionTitle icon="🧭">Phương tiện</SectionTitle>
           <View style={styles.chips}>
@@ -130,6 +353,10 @@ export default function RouteScreen() {
       {result ? (
         <>
           <FadeIn>
+            <RouteMap data={result} />
+          </FadeIn>
+
+          <FadeIn delay={50}>
             <Glass>
               <SectionTitle icon="🗺️">Tóm tắt chuyến đi</SectionTitle>
               <Text style={styles.body}>{result.summary.text}</Text>
@@ -223,4 +450,54 @@ const styles = StyleSheet.create({
   pointHead: { fontSize: 16, fontWeight: '700', color: text.primary, marginBottom: 6 },
   anomaly: { fontSize: 12, color: pmColors.moderate, marginTop: 6 },
   card: { borderColor: glass.border },
+  sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  swapBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: glass.highlight,
+    borderWidth: 1,
+    borderColor: glass.border,
+    marginBottom: 8,
+  },
+  swapText: { fontSize: 12, fontWeight: '700', color: text.primary },
+  commuteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: glass.border,
+    gap: 8,
+  },
+  commuteMain: { flex: 1 },
+  commuteTitle: { fontSize: 14, fontWeight: '700', color: text.primary },
+  commuteSub: { fontSize: 11, color: text.secondary, marginTop: 2 },
+  commuteDel: { paddingHorizontal: 8, paddingVertical: 4 },
+  commuteDelText: { fontSize: 15, color: text.faint },
+  saveRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 },
+  input: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: glass.border,
+    color: text.primary,
+    fontSize: 14,
+  },
+  saveBtn: { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 12, backgroundColor: '#FFFFFF' },
+  saveText: { fontSize: 14, fontWeight: '800', color: text.dark },
+  selectedPlace: { fontSize: 12, color: text.secondary, marginBottom: 6, fontWeight: '600' },
+  customTools: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 10 },
+  pickerPanel: {
+    marginTop: 6,
+    paddingTop: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: glass.border,
+  },
+  searchResultRow: {
+    paddingVertical: 9,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: glass.border,
+  },
 });
